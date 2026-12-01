@@ -31,6 +31,7 @@ import pl.saldo.currency.domain.ExchangeRateUnavailableException;
 import pl.saldo.goal.domain.InvalidSavingsGoalException;
 import pl.saldo.recurring.domain.InvalidRecurringPaymentException;
 import pl.saldo.recurring.domain.RecurringPaymentCategoryNotExpenseException;
+import pl.saldo.report.domain.InvalidReportQueryException;
 import pl.saldo.transaction.domain.AmountPlnLimitExceededException;
 import pl.saldo.transaction.domain.CategoryTypeMismatchException;
 import pl.saldo.transaction.domain.InvalidTransactionQueryException;
@@ -130,6 +131,13 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
 	@ExceptionHandler(InvalidAnalyticsQueryException.class)
 	public ProblemDetail handleInvalidAnalyticsQuery(InvalidAnalyticsQueryException ex) {
+		ProblemDetail problem = problem(HttpStatus.BAD_REQUEST, ErrorMessages.INVALID_QUERY);
+		problem.setProperty(FIELD_ERRORS_PROPERTY, ex.getFieldErrors());
+		return problem;
+	}
+
+	@ExceptionHandler(InvalidReportQueryException.class)
+	public ProblemDetail handleInvalidReportQuery(InvalidReportQueryException ex) {
 		ProblemDetail problem = problem(HttpStatus.BAD_REQUEST, ErrorMessages.INVALID_QUERY);
 		problem.setProperty(FIELD_ERRORS_PROPERTY, ex.getFieldErrors());
 		return problem;
