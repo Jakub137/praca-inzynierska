@@ -34,6 +34,7 @@ import pl.saldo.recurring.domain.RecurringPaymentCategoryNotExpenseException;
 import pl.saldo.transaction.domain.AmountPlnLimitExceededException;
 import pl.saldo.transaction.domain.CategoryTypeMismatchException;
 import pl.saldo.transaction.domain.InvalidTransactionQueryException;
+import pl.saldo.user.domain.InvalidPasswordChangeException;
 import pl.saldo.user.domain.UserAlreadyExistsException;
 
 @RestControllerAdvice
@@ -143,6 +144,15 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
 	@ExceptionHandler(InvalidRecurringPaymentException.class)
 	public ProblemDetail handleInvalidRecurringPayment(InvalidRecurringPaymentException ex) {
+		ProblemDetail problem = problem(HttpStatus.BAD_REQUEST, ErrorMessages.VALIDATION);
+		problem.setProperty(FIELD_ERRORS_PROPERTY, ex.getFieldErrors());
+		return problem;
+	}
+
+	// 400, not 401: the user is authenticated, and the frontend treats every 401 outside login and registration
+	// as an expired session.
+	@ExceptionHandler(InvalidPasswordChangeException.class)
+	public ProblemDetail handleInvalidPasswordChange(InvalidPasswordChangeException ex) {
 		ProblemDetail problem = problem(HttpStatus.BAD_REQUEST, ErrorMessages.VALIDATION);
 		problem.setProperty(FIELD_ERRORS_PROPERTY, ex.getFieldErrors());
 		return problem;

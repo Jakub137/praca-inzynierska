@@ -5,8 +5,10 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.BDDMockito.then;
+import static org.mockito.BDDMockito.willThrow;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -25,11 +27,15 @@ import org.springframework.test.web.servlet.assertj.MvcTestResult;
 
 import pl.saldo.currency.domain.SupportedCurrency;
 import pl.saldo.shared.config.ClockConfiguration;
+import pl.saldo.shared.error.ApiFieldError;
 import pl.saldo.shared.security.JwtService;
 import pl.saldo.shared.security.SecurityConfiguration;
 import pl.saldo.shared.security.UserPrincipal;
+import pl.saldo.user.domain.InvalidPasswordChangeException;
 import pl.saldo.user.domain.UserEntity;
 import pl.saldo.user.infrastructure.UserRepository;
+import pl.saldo.user.usecase.ChangePasswordCommand;
+import pl.saldo.user.usecase.ChangePasswordUseCase;
 import pl.saldo.user.usecase.UpdateProfileCommand;
 import pl.saldo.user.usecase.UpdateProfileUseCase;
 
@@ -38,6 +44,11 @@ import pl.saldo.user.usecase.UpdateProfileUseCase;
 class UserControllerTest {
 
 	private static final String PROFILE_URI = "/api/v1/users/profile";
+	private static final String PASSWORD_URI = "/api/v1/users/password";
+	private static final String PASSWORD_BODY = """
+			{"currentPassword": "Stare!Haslo1", "newPassword": "Nowe!Haslo2"}""";
+	private static final ChangePasswordCommand PASSWORD_COMMAND =
+			new ChangePasswordCommand("Stare!Haslo1", "Nowe!Haslo2");
 	private static final String TOKEN = "jwt-value";
 	private static final UUID USER_ID = UUID.fromString("11111111-1111-1111-1111-111111111111");
 	private static final Instant CREATED_AT = Instant.parse("2026-11-01T08:00:00Z");
@@ -53,6 +64,9 @@ class UserControllerTest {
 
 	@MockitoBean
 	private UpdateProfileUseCase updateProfileUseCase;
+
+	@MockitoBean
+	private ChangePasswordUseCase changePasswordUseCase;
 
 	@MockitoBean
 	private JwtService jwtService;
@@ -140,6 +154,68 @@ class UserControllerTest {
 		assertThat(result).hasStatus(HttpStatus.BAD_REQUEST);
 		assertThat(result).bodyJson().extractingPath("$.title").isEqualTo("Nieprawidłowe żądanie");
 		then(updateProfileUseCase).shouldHaveNoInteractions();
+	}
+
+	@Test
+	void shouldReturn204WithoutBodyAndUseUserIdFromToken() {
+		authenticate();
+
+		MvcTestResult result = changePassword(PASSWORD_BODY);
+
+		assertThat(result).hasStatus(HttpStatus.NO_CONTENT);
+		assertThat(result).bodyText().isEmpty();
+		then(changePasswordUseCase).should().execute(USER_ID, PASSWORD_COMMAND);
+	}
+
+	@Test
+	void shouldReturn400WithFieldErrorWhenUseCaseRejectsPassword() {
+		authenticate();
+		willThrow(new InvalidPasswordChangeException(
+				List.of(new ApiFieldError("currentPassword", "Obecne hasło jest nieprawidłowe"))))
+				.given(changePasswordUseCase).execute(USER_ID, PASSWORD_COMMAND);
+
+		MvcTestResult result = changePassword(PASSWORD_BODY);
+
+		assertThat(result).hasStatus(HttpStatus.BAD_REQUEST);
+		assertThat(result).bodyJson().extractingPath("$.title").isEqualTo("Błąd walidacji");
+		assertThat(result).bodyJson().extractingPath("$.fieldErrors").asArray().hasSize(1);
+		assertThat(result).bodyJson().extractingPath("$.fieldErrors[0].field").isEqualTo("currentPassword");
+		assertThat(result).bodyJson().extractingPath("$.fieldErrors[0].message")
+				.isEqualTo("Obecne hasło jest nieprawidłowe");
+	}
+
+	@Test
+	void shouldReturn400ForWeakNewPasswordWithoutEchoingPasswords() {
+		authenticate();
+
+		MvcTestResult result = changePassword("""
+				{"currentPassword": "Stare!Haslo1", "newPassword": "slabe-haslo-xyz"}""");
+
+		assertThat(result).hasStatus(HttpStatus.BAD_REQUEST);
+		assertThat(result).bodyJson().extractingPath("$.fieldErrors").asArray().hasSize(2);
+		assertThat(result).bodyJson().extractingPath("$.fieldErrors[0].field").isEqualTo("newPassword");
+		assertThat(result).bodyJson().extractingPath("$.fieldErrors[1].field").isEqualTo("newPassword");
+		assertThat(result).bodyText().doesNotContain("slabe-haslo-xyz", "Stare!Haslo1");
+		then(changePasswordUseCase).shouldHaveNoInteractions();
+	}
+
+	@Test
+	void shouldReturn401ForPasswordChangeWithoutToken() {
+		MvcTestResult result = mvc.put().uri(PASSWORD_URI)
+				.contentType(MediaType.APPLICATION_JSON)
+				.content(PASSWORD_BODY)
+				.exchange();
+
+		assertThat(result).hasStatus(HttpStatus.UNAUTHORIZED);
+		then(changePasswordUseCase).shouldHaveNoInteractions();
+	}
+
+	private MvcTestResult changePassword(String body) {
+		return mvc.put().uri(PASSWORD_URI)
+				.header(HttpHeaders.AUTHORIZATION, "Bearer " + TOKEN)
+				.contentType(MediaType.APPLICATION_JSON)
+				.content(body)
+				.exchange();
 	}
 
 	private MvcTestResult update(String body) {
