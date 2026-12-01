@@ -8,6 +8,7 @@ import java.util.UUID;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Slice;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -64,6 +65,13 @@ public interface TransactionRepository
 			@Param("userId") UUID userId,
 			@Param("startDate") LocalDate startDate,
 			@Param("endDate") LocalDate endDate);
+
+	// One page of the owner's transactions in [startDate, endDate), oldest first; the id breaks ties so pages never
+	// overlap. A Slice skips the count query, and the graph loads the category in the same SELECT. The user filter is
+	// essential: system categories are shared by all users.
+	@EntityGraph(attributePaths = "category")
+	Slice<TransactionEntity> findByUserIdAndTransactionDateGreaterThanEqualAndTransactionDateLessThanOrderByTransactionDateAscIdAsc(
+			UUID userId, LocalDate startDate, LocalDate endDate, Pageable pageable);
 
 	// Totals per transaction type for every transaction dated before endDate (exclusive): with endDate = today + 1
 	// day this is the balance up to and including today. The user filter is essential (shared system categories).

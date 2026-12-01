@@ -40,6 +40,7 @@ public class SecurityConfiguration {
 	private static final List<String> CORS_METHODS = List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS");
 	private static final List<String> CORS_HEADERS = List.of(
 			HttpHeaders.AUTHORIZATION, HttpHeaders.CONTENT_TYPE, HttpHeaders.ACCEPT);
+	private static final List<String> CORS_EXPOSED_HEADERS = List.of(HttpHeaders.CONTENT_DISPOSITION);
 	private static final Duration CORS_MAX_AGE = Duration.ofHours(1);
 
 	@Bean
@@ -63,7 +64,8 @@ public class SecurityConfiguration {
 						.authenticationEntryPoint(securityExceptionHandler)
 						.accessDeniedHandler(securityExceptionHandler))
 				.authorizeHttpRequests((authorize) -> authorize
-						.dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
+						// ASYNC follows a REQUEST dispatch that was already authorized with the token; the JWT filter skips it.
+						.dispatcherTypeMatchers(DispatcherType.ERROR, DispatcherType.ASYNC).permitAll()
 						.requestMatchers(PUBLIC_ENDPOINTS).permitAll()
 						.anyRequest().authenticated())
 				.addFilterBefore(
@@ -78,6 +80,7 @@ public class SecurityConfiguration {
 		configuration.setAllowedOrigins(List.of(properties.allowedOrigin()));
 		configuration.setAllowedMethods(CORS_METHODS);
 		configuration.setAllowedHeaders(CORS_HEADERS);
+		configuration.setExposedHeaders(CORS_EXPOSED_HEADERS);
 		configuration.setMaxAge(CORS_MAX_AGE);
 		UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
 		source.registerCorsConfiguration(API_PATH_PATTERN, configuration);
