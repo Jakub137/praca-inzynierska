@@ -73,4 +73,10 @@ public class UserEntity {
 		this.updatedAt = now;
 	}
 
+	// Takes an already encoded hash: the entity never sees the raw password.
+	public void changePassword(String newPasswordHash, Instant now) {
+		this.passwordHash = newPasswordHash;
+		this.updatedAt = now;
+	}
+
 }

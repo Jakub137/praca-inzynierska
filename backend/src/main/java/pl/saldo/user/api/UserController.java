@@ -16,6 +16,8 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import pl.saldo.shared.security.UserPrincipal;
+import pl.saldo.user.usecase.ChangePasswordCommand;
+import pl.saldo.user.usecase.ChangePasswordUseCase;
 import pl.saldo.user.usecase.UpdateProfileCommand;
 import pl.saldo.user.usecase.UpdateProfileUseCase;
 
@@ -25,9 +27,11 @@ import pl.saldo.user.usecase.UpdateProfileUseCase;
 public class UserController {
 
 	private final UpdateProfileUseCase updateProfileUseCase;
+	private final ChangePasswordUseCase changePasswordUseCase;
 
-	public UserController(UpdateProfileUseCase updateProfileUseCase) {
+	public UserController(UpdateProfileUseCase updateProfileUseCase, ChangePasswordUseCase changePasswordUseCase) {
 		this.updateProfileUseCase = updateProfileUseCase;
+		this.changePasswordUseCase = changePasswordUseCase;
 	}
 
 	@PutMapping("/profile")
@@ -57,6 +61,34 @@ public class UserController {
 	public ResponseEntity<UserResponse> updateProfile(@AuthenticationPrincipal UserPrincipal principal,
 			@Valid @RequestBody UpdateProfileCommand command) {
 		return ResponseEntity.ok(updateProfileUseCase.execute(principal.id(), command));
+	}
+
+	@PutMapping("/password")
+	@Operation(
+			summary = "Zmiana hasła",
+			description = "Zmienia hasło zalogowanego użytkownika po sprawdzeniu obecnego hasła. Nowe hasło: od 8 do "
+					+ "64 znaków, co najmniej jedna cyfra, wielka litera i znak specjalny, inne niż obecne. Konto "
+					+ "wskazuje wyłącznie token JWT. Wydane wcześniej tokeny działają do wygaśnięcia.")
+	@ApiResponses({
+			@ApiResponse(responseCode = "204", description = "Hasło zmienione", content = @Content),
+			@ApiResponse(
+					responseCode = "400",
+					description = "Złe obecne hasło, za słabe lub niezmienione nowe hasło, brak pola (fieldErrors) "
+							+ "albo nieczytelny JSON",
+					content = @Content(
+							mediaType = "application/problem+json",
+							schema = @Schema(implementation = ProblemDetail.class))),
+			@ApiResponse(
+					responseCode = "401",
+					description = "Brak tokena, token nieprawidłowy lub wygasły albo konto już nie istnieje",
+					content = @Content(
+							mediaType = "application/problem+json",
+							schema = @Schema(implementation = ProblemDetail.class)))
+	})
+	public ResponseEntity<Void> changePassword(@AuthenticationPrincipal UserPrincipal principal,
+			@Valid @RequestBody ChangePasswordCommand command) {
+		changePasswordUseCase.execute(principal.id(), command);
+		return ResponseEntity.noContent().build();
 	}
 
 }
