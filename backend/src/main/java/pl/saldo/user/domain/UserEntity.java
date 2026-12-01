@@ -65,4 +65,12 @@ public class UserEntity {
 		this.updatedAt = now;
 	}
 
+	// The values arrive already validated and trimmed by UpdateProfileCommand.
+	public void updateProfile(String firstName, String lastName, SupportedCurrency defaultCurrency, Instant now) {
+		this.firstName = firstName;
+		this.lastName = lastName;
+		this.defaultCurrency = defaultCurrency;
+		this.updatedAt = now;
+	}
+
 }
