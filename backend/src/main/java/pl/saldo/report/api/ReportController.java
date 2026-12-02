@@ -22,7 +22,10 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import pl.saldo.report.usecase.CsvReport;
+import pl.saldo.report.usecase.ExportMonthlyPdfUseCase;
 import pl.saldo.report.usecase.ExportTransactionsCsvUseCase;
+import pl.saldo.report.usecase.MonthlyReportQuery;
+import pl.saldo.report.usecase.PdfReport;
 import pl.saldo.report.usecase.TransactionsCsvReportQuery;
 import pl.saldo.shared.security.UserPrincipal;
 
@@ -34,9 +37,12 @@ public class ReportController {
 	private static final MediaType TEXT_CSV = new MediaType("text", "csv", StandardCharsets.UTF_8);
 
 	private final ExportTransactionsCsvUseCase exportTransactionsCsvUseCase;
+	private final ExportMonthlyPdfUseCase exportMonthlyPdfUseCase;
 
-	public ReportController(ExportTransactionsCsvUseCase exportTransactionsCsvUseCase) {
+	public ReportController(ExportTransactionsCsvUseCase exportTransactionsCsvUseCase,
+			ExportMonthlyPdfUseCase exportMonthlyPdfUseCase) {
 		this.exportTransactionsCsvUseCase = exportTransactionsCsvUseCase;
+		this.exportMonthlyPdfUseCase = exportMonthlyPdfUseCase;
 	}
 
 	@GetMapping("/transactions/csv")
@@ -85,6 +91,47 @@ public class ReportController {
 				.header(HttpHeaders.CONTENT_DISPOSITION,
 						ContentDisposition.attachment().filename(report.fileName()).build().toString())
 				.body(body);
+	}
+
+	@GetMapping("/monthly/pdf")
+	@Operation(
+			summary = "Raport miesięczny w PDF",
+			description = "Zwraca plik PDF „Zestawienie Finansowe Saldo” zalogowanego użytkownika za jeden miesiąc "
+					+ "kalendarzowy: okres, imię i nazwisko, podsumowanie (przychody, wydatki, bilans, stopa "
+					+ "oszczędności) i wydatki według kategorii. Miesiąc podaje się jako RRRR-MM (od 1900-01 do "
+					+ "2100-12); bez parametru raport dotyczy bieżącego miesiąca (strefa Europe/Warsaw). Kwoty są w PLN. "
+					+ "Stopa oszczędności to bilans podzielony przez przychody; bez przychodów raport pokazuje "
+					+ "„brak przychodów”.")
+	@ApiResponses({
+			@ApiResponse(
+					responseCode = "200",
+					description = "Plik PDF (Content-Disposition: attachment; nazwa raport_RRRR-MM.pdf)",
+					content = @Content(mediaType = "application/pdf", schema = @Schema(type = "string", format = "binary"))),
+			@ApiResponse(
+					responseCode = "400",
+					description = "Zły format miesiąca albo miesiąc spoza zakresu 1900-01 – 2100-12 (fieldErrors)",
+					content = @Content(
+							mediaType = "application/problem+json",
+							schema = @Schema(implementation = ProblemDetail.class))),
+			@ApiResponse(
+					responseCode = "401",
+					description = "Brak tokena, token nieprawidłowy lub wygasły",
+					content = @Content(
+							mediaType = "application/problem+json",
+							schema = @Schema(implementation = ProblemDetail.class)))
+	})
+	public ResponseEntity<byte[]> getMonthlyPdf(
+			@AuthenticationPrincipal UserPrincipal principal,
+			@Parameter(
+					description = "Miesiąc raportu, RRRR-MM; bez parametru: bieżący miesiąc",
+					schema = @Schema(type = "string", example = "2026-10"))
+			@RequestParam(required = false) String month) {
+		PdfReport report = exportMonthlyPdfUseCase.execute(principal.id(), new MonthlyReportQuery(month));
+		return ResponseEntity.ok()
+				.contentType(MediaType.APPLICATION_PDF)
+				.header(HttpHeaders.CONTENT_DISPOSITION,
+						ContentDisposition.attachment().filename(report.fileName()).build().toString())
+				.body(report.content());
 	}
 
 }

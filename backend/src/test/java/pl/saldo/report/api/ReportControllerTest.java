@@ -29,7 +29,10 @@ import org.springframework.test.web.servlet.assertj.MvcTestResult;
 import pl.saldo.currency.domain.SupportedCurrency;
 import pl.saldo.report.domain.InvalidReportQueryException;
 import pl.saldo.report.usecase.CsvReport;
+import pl.saldo.report.usecase.ExportMonthlyPdfUseCase;
 import pl.saldo.report.usecase.ExportTransactionsCsvUseCase;
+import pl.saldo.report.usecase.MonthlyReportQuery;
+import pl.saldo.report.usecase.PdfReport;
 import pl.saldo.report.usecase.TransactionsCsvReportQuery;
 import pl.saldo.shared.config.ClockConfiguration;
 import pl.saldo.shared.error.ApiFieldError;
@@ -49,12 +52,18 @@ class ReportControllerTest {
 	private static final String TOKEN = "jwt-value";
 	private static final UUID USER_ID = UUID.fromString("11111111-1111-1111-1111-111111111111");
 	private static final Instant NOW = Instant.parse("2026-11-25T10:00:00Z");
+	private static final String PDF_URI = "/api/v1/reports/monthly/pdf";
+	private static final String PDF_FILE_NAME = "raport_2026-10.pdf";
+	private static final byte[] PDF_BYTES = "%PDF-test".getBytes(StandardCharsets.US_ASCII);
 
 	@Autowired
 	private MockMvcTester mvc;
 
 	@MockitoBean
 	private ExportTransactionsCsvUseCase exportTransactionsCsvUseCase;
+
+	@MockitoBean
+	private ExportMonthlyPdfUseCase exportMonthlyPdfUseCase;
 
 	@MockitoBean
 	private JwtService jwtService;
@@ -152,9 +161,86 @@ class ReportControllerTest {
 				.isEqualTo(HttpHeaders.CONTENT_DISPOSITION);
 	}
 
+	@Test
+	void shouldReturn200WithPdfHeadersAndBody() {
+		authenticate();
+		givenPdf(new MonthlyReportQuery("2026-10"));
+
+		MvcTestResult result = getWithToken(PDF_URI + "?month=2026-10");
+
+		assertThat(result).hasStatus(HttpStatus.OK);
+		MockHttpServletResponse response = result.getMvcResult().getResponse();
+		assertThat(response.getContentType()).isEqualTo("application/pdf");
+		assertThat(response.getHeader(HttpHeaders.CONTENT_DISPOSITION))
+				.isEqualTo("attachment; filename=\"" + PDF_FILE_NAME + "\"");
+		assertThat(response.getContentAsByteArray()).isEqualTo(PDF_BYTES);
+	}
+
+	@Test
+	void shouldPassMissingMonthAsNull() {
+		authenticate();
+		givenPdf(new MonthlyReportQuery(null));
+
+		MvcTestResult result = getWithToken(PDF_URI);
+
+		assertThat(result).hasStatus(HttpStatus.OK);
+		then(exportMonthlyPdfUseCase).should().execute(USER_ID, new MonthlyReportQuery(null));
+	}
+
+	@Test
+	void shouldPassGivenMonthToUseCase() {
+		authenticate();
+		givenPdf(new MonthlyReportQuery("2026-10"));
+
+		MvcTestResult result = getWithToken(PDF_URI + "?month=2026-10");
+
+		assertThat(result).hasStatus(HttpStatus.OK);
+		then(exportMonthlyPdfUseCase).should().execute(USER_ID, new MonthlyReportQuery("2026-10"));
+	}
+
+	// The frontend client sends Accept: application/json by default; the file must still be returned.
+	@Test
+	void shouldReturn200ForPdfWhenClientAcceptsOnlyJson() {
+		authenticate();
+		givenPdf(new MonthlyReportQuery(null));
+
+		MvcTestResult result = mvc.get().uri(PDF_URI)
+				.header(HttpHeaders.AUTHORIZATION, "Bearer " + TOKEN)
+				.accept(MediaType.APPLICATION_JSON)
+				.exchange();
+
+		assertThat(result).hasStatus(HttpStatus.OK);
+	}
+
+	@Test
+	void shouldReturn400WithFieldErrorsForInvalidMonth() {
+		authenticate();
+		given(exportMonthlyPdfUseCase.execute(USER_ID, new MonthlyReportQuery("abc")))
+				.willThrow(new InvalidReportQueryException(
+						List.of(new ApiFieldError("month", "Miesiąc musi być w formacie RRRR-MM"))));
+
+		MvcTestResult result = getWithToken(PDF_URI + "?month=abc");
+
+		assertThat(result).hasStatus(HttpStatus.BAD_REQUEST);
+		assertThat(result).bodyJson().extractingPath("$.title").isEqualTo("Błąd walidacji");
+		assertThat(result).bodyJson().extractingPath("$.fieldErrors[0].field").isEqualTo("month");
+	}
+
+	@Test
+	void shouldReturn401ForPdfWithoutTokenAndNotCallUseCase() {
+		MvcTestResult result = mvc.get().uri(PDF_URI).exchange();
+
+		assertThat(result).hasStatus(HttpStatus.UNAUTHORIZED);
+		then(exportMonthlyPdfUseCase).shouldHaveNoInteractions();
+	}
+
 	private void givenReport(TransactionsCsvReportQuery query) {
 		given(exportTransactionsCsvUseCase.execute(USER_ID, query)).willReturn(
 				new CsvReport(FILE_NAME, out -> out.write(BODY.getBytes(StandardCharsets.UTF_8))));
+	}
+
+	private void givenPdf(MonthlyReportQuery query) {
+		given(exportMonthlyPdfUseCase.execute(USER_ID, query)).willReturn(new PdfReport(PDF_FILE_NAME, PDF_BYTES));
 	}
 
 	private MvcTestResult getWithToken(String uri) {

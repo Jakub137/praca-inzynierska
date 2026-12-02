@@ -25,6 +25,8 @@ dependencies {
 	implementation("org.springframework.boot:spring-boot-starter-webclient")
 	implementation("com.github.ben-manes.caffeine:caffeine")
 	implementation("org.apache.commons:commons-csv:1.14.1")
+	implementation("com.github.librepdf:openpdf:3.0.7")
+	implementation("com.github.librepdf:openpdf-fonts-extra:3.0.7")
 	implementation("org.springdoc:springdoc-openapi-starter-webmvc-ui:3.2.0")
 	implementation("org.springframework.boot:spring-boot-starter-security")
 	implementation("org.flywaydb:flyway-database-postgresql")
