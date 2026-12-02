@@ -5,7 +5,6 @@ import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
-import org.springframework.security.authentication.InsufficientAuthenticationException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -13,25 +12,21 @@ import org.springframework.transaction.annotation.Transactional;
 import pl.saldo.shared.error.ApiFieldError;
 import pl.saldo.user.domain.InvalidPasswordChangeException;
 import pl.saldo.user.domain.UserEntity;
-import pl.saldo.user.infrastructure.UserRepository;
 
 @Service
 public class ChangePasswordUseCase {
-
-	// Internal message only: the client sees the generic Polish 401 text from GlobalExceptionHandler.
-	private static final String USER_NOT_FOUND = "Authenticated user no longer exists";
 
 	private static final ApiFieldError WRONG_CURRENT_PASSWORD =
 			new ApiFieldError("currentPassword", "Obecne hasło jest nieprawidłowe");
 	private static final ApiFieldError UNCHANGED_PASSWORD =
 			new ApiFieldError("newPassword", "Nowe hasło musi różnić się od obecnego");
 
-	private final UserRepository userRepository;
+	private final CurrentUserFinder currentUserFinder;
 	private final PasswordEncoder passwordEncoder;
 	private final Clock clock;
 
-	public ChangePasswordUseCase(UserRepository userRepository, PasswordEncoder passwordEncoder, Clock clock) {
-		this.userRepository = userRepository;
+	public ChangePasswordUseCase(CurrentUserFinder currentUserFinder, PasswordEncoder passwordEncoder, Clock clock) {
+		this.currentUserFinder = currentUserFinder;
 		this.passwordEncoder = passwordEncoder;
 		this.clock = clock;
 	}
@@ -41,8 +36,7 @@ public class ChangePasswordUseCase {
 	// No explicit save: the entity is managed, so changes are flushed on commit.
 	@Transactional
 	public void execute(UUID userId, ChangePasswordCommand command) {
-		UserEntity user = userRepository.findForUpdateById(userId)
-				.orElseThrow(() -> new InsufficientAuthenticationException(USER_NOT_FOUND));
+		UserEntity user = currentUserFinder.findForUpdate(userId);
 		requireCurrentPassword(command, user);
 		requireDifferentPassword(command);
 		user.changePassword(passwordEncoder.encode(command.newPassword()), Instant.now(clock));

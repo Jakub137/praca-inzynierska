@@ -51,7 +51,8 @@ class ChangePasswordUseCaseTest {
 
 	@BeforeEach
 	void setUp() {
-		useCase = new ChangePasswordUseCase(userRepository, passwordEncoder, Clock.fixed(NOW, ZoneOffset.UTC));
+		useCase = new ChangePasswordUseCase(
+				new CurrentUserFinder(userRepository), passwordEncoder, Clock.fixed(NOW, ZoneOffset.UTC));
 	}
 
 	@Test

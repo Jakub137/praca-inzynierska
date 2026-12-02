@@ -40,7 +40,7 @@ class UpdateProfileUseCaseTest {
 
 	@BeforeEach
 	void setUp() {
-		useCase = new UpdateProfileUseCase(userRepository, Clock.fixed(NOW, ZoneOffset.UTC));
+		useCase = new UpdateProfileUseCase(new CurrentUserFinder(userRepository), Clock.fixed(NOW, ZoneOffset.UTC));
 	}
 
 	@Test
