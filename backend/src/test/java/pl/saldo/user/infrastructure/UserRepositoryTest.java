@@ -104,6 +104,19 @@ class UserRepositoryTest {
 	}
 
 	@Test
+	void shouldFindOnlyUsersWithWeeklyDigestEnabled() {
+		UserEntity enabled = newUser("enabled@example.com");
+		enabled.updatePreferences(true, true, true, Theme.LIGHT, NOW);
+		userRepository.saveAndFlush(enabled);
+		userRepository.saveAndFlush(newUser("disabled@example.com"));
+
+		assertThat(userRepository.findByWeeklyEmailDigestEnabledTrueOrderByIdAsc())
+				.extracting(UserEntity::getEmail)
+				.contains("enabled@example.com")
+				.doesNotContain("disabled@example.com");
+	}
+
+	@Test
 	void shouldRejectThemeOutsideAllowedValues() {
 		UserEntity saved = userRepository.saveAndFlush(newUser(EMAIL));
 
