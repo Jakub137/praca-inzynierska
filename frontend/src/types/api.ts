@@ -36,6 +36,12 @@ export type UserResponse = {
   readonly createdAt: string;
 };
 
+export type UpdateProfileRequest = {
+  readonly firstName: string;
+  readonly lastName: string;
+  readonly defaultCurrency: SupportedCurrency;
+};
+
 export type LoginRequest = {
   readonly email: string;
   readonly password: string;

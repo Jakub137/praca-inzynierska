@@ -87,6 +87,13 @@ export function useAuthSession() {
     );
   }, []);
 
+  // Called after a successful profile update; a session that ended meanwhile stays ended.
+  const updateUser = useCallback((user: AuthUserResponse) => {
+    setState((current) =>
+      current.status === "authenticated" ? { ...current, user } : current,
+    );
+  }, []);
+
   useEffect(() => {
     function handleSessionStarted(event: Event) {
       const token = readSessionToken();
@@ -114,5 +121,11 @@ export function useAuthSession() {
     return () => clearTimeout(timerId);
   }, [state.expiresAtMs, logout]);
 
-  return { status: state.status, user: state.user, logout, retry };
+  return {
+    status: state.status,
+    user: state.user,
+    logout,
+    retry,
+    updateUser,
+  };
 }

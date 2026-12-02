@@ -18,6 +18,7 @@ export function makeAuthValue(
     user: TEST_USER,
     logout: vi.fn(),
     retry: vi.fn(),
+    updateUser: vi.fn(),
     ...overrides,
   };
 }

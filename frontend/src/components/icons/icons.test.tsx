@@ -8,6 +8,7 @@ import { CloseIcon } from "@/components/icons/CloseIcon";
 import { HomeIcon } from "@/components/icons/HomeIcon";
 import { EyeIcon } from "@/components/icons/EyeIcon";
 import { EyeOffIcon } from "@/components/icons/EyeOffIcon";
+import { LockIcon } from "@/components/icons/LockIcon";
 import { LogoIcon } from "@/components/icons/LogoIcon";
 import { MenuIcon } from "@/components/icons/MenuIcon";
 import { PencilIcon } from "@/components/icons/PencilIcon";
@@ -28,6 +29,7 @@ const icons = {
   EyeIcon,
   EyeOffIcon,
   HomeIcon,
+  LockIcon,
   LogoIcon,
   MenuIcon,
   PencilIcon,
