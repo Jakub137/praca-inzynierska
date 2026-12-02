@@ -9,10 +9,10 @@ type AuthProviderProps = {
 };
 
 export function AuthProvider({ children }: AuthProviderProps) {
-  const { status, user, logout, retry } = useAuthSession();
+  const { status, user, logout, retry, updateUser } = useAuthSession();
   const value = useMemo(
-    () => ({ status, user, logout, retry }),
-    [status, user, logout, retry],
+    () => ({ status, user, logout, retry, updateUser }),
+    [status, user, logout, retry, updateUser],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

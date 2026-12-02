@@ -12,6 +12,8 @@ export type AuthContextValue = {
   readonly user: AuthUserResponse | undefined;
   readonly logout: () => void;
   readonly retry: () => void;
+  // Replaces the user after a profile change; ignored unless the session is authenticated.
+  readonly updateUser: (user: AuthUserResponse) => void;
 };
 
 export const AuthContext = createContext<AuthContextValue | undefined>(

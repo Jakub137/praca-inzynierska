@@ -1,5 +1,7 @@
 "use client";
 
+import { type RefObject, useRef, useState } from "react";
+import { SettingsDialog } from "@/components/settings/SettingsDialog";
 import { useAuth } from "@/hooks/useAuth";
 import type { AuthStatus } from "@/lib/auth/authContext";
 import { FOCUS_RING } from "@/lib/focusRing";
@@ -9,14 +11,29 @@ import type { AuthUserResponse } from "@/types/api";
 type ProfileSummaryProps = {
   status: AuthStatus;
   user: AuthUserResponse | undefined;
+  buttonRef: RefObject<HTMLButtonElement | null>;
+  onOpenSettings: () => void;
 };
 
-function ProfileSummary({ status, user }: ProfileSummaryProps) {
+function ProfileSummary({
+  status,
+  user,
+  buttonRef,
+  onOpenSettings,
+}: ProfileSummaryProps) {
   if (user !== undefined) {
     const fullName = getFullName(user.firstName, user.lastName);
 
+    // The name stays inside the accessible name (WCAG 2.5.3 Label in Name).
     return (
-      <div className="flex min-h-11 items-center gap-3 px-3">
+      <button
+        ref={buttonRef}
+        type="button"
+        aria-haspopup="dialog"
+        aria-label={`Ustawienia konta, ${fullName}`}
+        onClick={onOpenSettings}
+        className={`flex min-h-11 w-full items-center gap-3 rounded-lg px-3 text-left hover:bg-slate-100 ${FOCUS_RING}`}
+      >
         <span
           aria-hidden="true"
           className="flex size-10 shrink-0 items-center justify-center rounded-full bg-brand/10 text-sm font-semibold text-ink"
@@ -29,7 +46,7 @@ function ProfileSummary({ status, user }: ProfileSummaryProps) {
         >
           {fullName}
         </span>
-      </div>
+      </button>
     );
   }
   if (status === "loading") {
@@ -45,10 +62,17 @@ function ProfileSummary({ status, user }: ProfileSummaryProps) {
 
 export function UserCard() {
   const { status, user, logout } = useAuth();
+  const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const profileButtonRef = useRef<HTMLButtonElement>(null);
 
   return (
     <div className="flex flex-col gap-2 border-t border-line pt-4">
-      <ProfileSummary status={status} user={user} />
+      <ProfileSummary
+        status={status}
+        user={user}
+        buttonRef={profileButtonRef}
+        onOpenSettings={() => setIsSettingsOpen(true)}
+      />
       <button
         type="button"
         onClick={logout}
@@ -56,6 +80,13 @@ export function UserCard() {
       >
         Wyloguj się
       </button>
+      {isSettingsOpen && user !== undefined && (
+        <SettingsDialog
+          user={user}
+          onClose={() => setIsSettingsOpen(false)}
+          returnFocusRef={profileButtonRef}
+        />
+      )}
     </div>
   );
 }

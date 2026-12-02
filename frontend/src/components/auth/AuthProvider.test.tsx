@@ -49,16 +49,23 @@ function jsonResponse(body: unknown, status = 200): Response {
 }
 
 function Probe() {
-  const { status, user, logout, retry } = useAuth();
+  const { status, user, logout, retry, updateUser } = useAuth();
   return (
     <div>
       <p data-testid="status">{status}</p>
       <p data-testid="email">{user?.email ?? ""}</p>
+      <p data-testid="first-name">{user?.firstName ?? ""}</p>
       <button type="button" onClick={logout}>
         Wyloguj
       </button>
       <button type="button" onClick={retry}>
         Spróbuj ponownie
+      </button>
+      <button
+        type="button"
+        onClick={() => updateUser({ ...USER, firstName: "Anna" })}
+      >
+        Zmień imię
       </button>
     </div>
   );
@@ -115,6 +122,30 @@ describe("AuthProvider", () => {
       Accept: "application/json",
       Authorization: `Bearer ${token}`,
     });
+  });
+
+  it("replaces the user when updateUser is called in an authenticated session", async () => {
+    storeToken(makeToken(nowSeconds() + SECONDS_PER_HOUR));
+    fetchMock.mockResolvedValue(
+      jsonResponse({ ...USER, createdAt: "2026-11-01T10:00:00Z" }),
+    );
+    renderProvider();
+    await waitFor(() => expect(status()).toBe("authenticated"));
+
+    fireEvent.click(screen.getByRole("button", { name: "Zmień imię" }));
+
+    expect(screen.getByTestId("first-name").textContent).toBe("Anna");
+    expect(status()).toBe("authenticated");
+  });
+
+  it("ignores updateUser when there is no session", async () => {
+    renderProvider();
+    await waitFor(() => expect(status()).toBe("unauthenticated"));
+
+    fireEvent.click(screen.getByRole("button", { name: "Zmień imię" }));
+
+    expect(screen.getByTestId("first-name").textContent).toBe("");
+    expect(status()).toBe("unauthenticated");
   });
 
   it("removes the cookie and redirects to /login when /auth/me answers 401", async () => {
