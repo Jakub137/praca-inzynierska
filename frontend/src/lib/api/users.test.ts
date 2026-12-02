@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { updateProfile } from "@/lib/api/users";
-import type { UpdateProfileRequest } from "@/types/api";
+import { changePassword, updateProfile } from "@/lib/api/users";
+import type { ChangePasswordRequest, UpdateProfileRequest } from "@/types/api";
 
 const BASE_URL = "http://localhost:8080/api/v1";
 const fetchMock = vi.fn<typeof fetch>();
@@ -8,6 +8,10 @@ const REQUEST: UpdateProfileRequest = {
   firstName: "Jan",
   lastName: "Nowak",
   defaultCurrency: "EUR",
+};
+const PASSWORD_REQUEST: ChangePasswordRequest = {
+  currentPassword: " Stare1!haslo ",
+  newPassword: " Nowe2@haslo ",
 };
 
 function jsonResponse(body: unknown, status: number): Response {
@@ -65,5 +69,39 @@ describe("users API", () => {
       status: 400,
       problem,
     });
+  });
+
+  it("puts the passwords untouched as JSON with the Bearer token and resolves without a body on 204", async () => {
+    fetchMock.mockResolvedValue(new Response(null, { status: 204 }));
+
+    const result = await changePassword("abc", PASSWORD_REQUEST);
+
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(url).toBe(`${BASE_URL}/users/password`);
+    expect(init?.method).toBe("PUT");
+    expect(init?.body).toBe(JSON.stringify(PASSWORD_REQUEST));
+    expect(init?.headers).toEqual({
+      Accept: "application/json",
+      "Content-Type": "application/json",
+      Authorization: "Bearer abc",
+    });
+    expect(result).toBeUndefined();
+  });
+
+  it("rejects with the status and the field errors when the password change answers 400", async () => {
+    const problem = {
+      status: 400,
+      fieldErrors: [
+        {
+          field: "currentPassword",
+          message: "Obecne hasło jest nieprawidłowe",
+        },
+      ],
+    };
+    fetchMock.mockResolvedValue(jsonResponse(problem, 400));
+
+    await expect(changePassword("abc", PASSWORD_REQUEST)).rejects.toMatchObject(
+      { status: 400, problem },
+    );
   });
 });

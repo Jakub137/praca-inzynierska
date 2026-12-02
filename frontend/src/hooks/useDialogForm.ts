@@ -19,6 +19,8 @@ type UseDialogFormOptions<Field extends string, Request> = {
   ) => FieldMessages<Field>;
   // Rejects with the failure; its user message is shown in the dialog.
   onSubmit: (request: Request) => Promise<void>;
+  // Clears the fields after a successful submit: for dialogs that stay open.
+  resetOnSuccess?: boolean;
 };
 
 export type DialogFormState<Field extends string> = {
@@ -47,6 +49,7 @@ export function useDialogForm<Field extends string, Request>({
   parse,
   mapServerErrors,
   onSubmit,
+  resetOnSuccess = false,
 }: UseDialogFormOptions<Field, Request>): DialogFormState<Field> {
   const [values, setValues] = useState(initialValues);
   const [errors, setErrors] = useState<FieldMessages<Field>>({});
@@ -87,6 +90,9 @@ export function useDialogForm<Field extends string, Request>({
     setIsSubmitting(true);
     try {
       await onSubmit(request);
+      if (resetOnSuccess) {
+        setValues(initialValues);
+      }
     } catch (error) {
       showFailure(error);
     } finally {

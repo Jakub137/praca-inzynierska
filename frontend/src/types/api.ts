@@ -42,6 +42,11 @@ export type UpdateProfileRequest = {
   readonly defaultCurrency: SupportedCurrency;
 };
 
+export type ChangePasswordRequest = {
+  readonly currentPassword: string;
+  readonly newPassword: string;
+};
+
 export type LoginRequest = {
   readonly email: string;
   readonly password: string;
