@@ -23,6 +23,8 @@ dependencies {
 	implementation("org.springframework.boot:spring-boot-starter-validation")
 	implementation("org.springframework.boot:spring-boot-starter-webmvc")
 	implementation("org.springframework.boot:spring-boot-starter-webclient")
+	implementation("org.springframework.boot:spring-boot-starter-mail")
+	implementation("org.springframework.boot:spring-boot-starter-thymeleaf")
 	implementation("com.github.ben-manes.caffeine:caffeine")
 	implementation("org.apache.commons:commons-csv:1.14.1")
 	implementation("com.github.librepdf:openpdf:3.0.7")

@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html lang="pl" xmlns:th="http://www.thymeleaf.org">
+<body>
+<table>
+	<tr th:fragment="header">
+		<td style="background-color:#087f75;padding:20px 24px;font-family:Arial,Helvetica,sans-serif;font-size:22px;font-weight:bold;color:#ffffff;">Saldo</td>
+	</tr>
+	<tr th:fragment="footer(note)">
+		<td style="padding:16px 24px;border-top:1px solid #e2e8f0;font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:1.5;color:#475569;" th:text="${note}">Notatka</td>
+	</tr>
+</table>
+</body>
+</html>

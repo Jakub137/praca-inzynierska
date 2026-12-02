@@ -1,5 +1,6 @@
 package pl.saldo.user.infrastructure;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -21,5 +22,8 @@ public interface UserRepository extends JpaRepository<UserEntity, UUID> {
 	// JWT filter) keep using findById. The text between "find" and "By" is only a label.
 	@Lock(LockModeType.PESSIMISTIC_WRITE)
 	Optional<UserEntity> findForUpdateById(UUID id);
+
+	// Recipients of the weekly digest. The id order only makes every run deterministic.
+	List<UserEntity> findByWeeklyEmailDigestEnabledTrueOrderByIdAsc();
 
 }
