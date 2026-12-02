@@ -3,6 +3,7 @@ package pl.saldo.user.api;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -18,6 +19,9 @@ import jakarta.validation.Valid;
 import pl.saldo.shared.security.UserPrincipal;
 import pl.saldo.user.usecase.ChangePasswordCommand;
 import pl.saldo.user.usecase.ChangePasswordUseCase;
+import pl.saldo.user.usecase.GetPreferencesUseCase;
+import pl.saldo.user.usecase.UpdatePreferencesCommand;
+import pl.saldo.user.usecase.UpdatePreferencesUseCase;
 import pl.saldo.user.usecase.UpdateProfileCommand;
 import pl.saldo.user.usecase.UpdateProfileUseCase;
 
@@ -28,10 +32,15 @@ public class UserController {
 
 	private final UpdateProfileUseCase updateProfileUseCase;
 	private final ChangePasswordUseCase changePasswordUseCase;
+	private final GetPreferencesUseCase getPreferencesUseCase;
+	private final UpdatePreferencesUseCase updatePreferencesUseCase;
 
-	public UserController(UpdateProfileUseCase updateProfileUseCase, ChangePasswordUseCase changePasswordUseCase) {
+	public UserController(UpdateProfileUseCase updateProfileUseCase, ChangePasswordUseCase changePasswordUseCase,
+			GetPreferencesUseCase getPreferencesUseCase, UpdatePreferencesUseCase updatePreferencesUseCase) {
 		this.updateProfileUseCase = updateProfileUseCase;
 		this.changePasswordUseCase = changePasswordUseCase;
+		this.getPreferencesUseCase = getPreferencesUseCase;
+		this.updatePreferencesUseCase = updatePreferencesUseCase;
 	}
 
 	@PutMapping("/profile")
@@ -89,6 +98,57 @@ public class UserController {
 			@Valid @RequestBody ChangePasswordCommand command) {
 		changePasswordUseCase.execute(principal.id(), command);
 		return ResponseEntity.noContent().build();
+	}
+
+	@GetMapping("/preferences")
+	@Operation(
+			summary = "Odczyt preferencji",
+			description = "Zwraca preferencje zalogowanego użytkownika: alerty budżetowe, podpowiedzi AI, tygodniowe "
+					+ "podsumowanie e-mail i motyw (LIGHT, DARK, SYSTEM). Nowe konto ma alerty i podpowiedzi włączone, "
+					+ "podsumowanie wyłączone i motyw LIGHT. Konto wskazuje wyłącznie token JWT.")
+	@ApiResponses({
+			@ApiResponse(
+					responseCode = "200",
+					description = "Preferencje użytkownika",
+					content = @Content(schema = @Schema(implementation = PreferencesResponse.class))),
+			@ApiResponse(
+					responseCode = "401",
+					description = "Brak tokena, token nieprawidłowy lub wygasły albo konto już nie istnieje",
+					content = @Content(
+							mediaType = "application/problem+json",
+							schema = @Schema(implementation = ProblemDetail.class)))
+	})
+	public ResponseEntity<PreferencesResponse> getPreferences(@AuthenticationPrincipal UserPrincipal principal) {
+		return ResponseEntity.ok(getPreferencesUseCase.execute(principal.id()));
+	}
+
+	@PutMapping("/preferences")
+	@Operation(
+			summary = "Aktualizacja preferencji",
+			description = "Zastępuje wszystkie cztery preferencje zalogowanego użytkownika (wszystkie pola są "
+					+ "wymagane). Konto wskazuje wyłącznie token JWT, a dodatkowe pola w żądaniu są ignorowane. "
+					+ "Zmiana nie wpływa na zapisane transakcje.")
+	@ApiResponses({
+			@ApiResponse(
+					responseCode = "200",
+					description = "Preferencje po zmianie",
+					content = @Content(schema = @Schema(implementation = PreferencesResponse.class))),
+			@ApiResponse(
+					responseCode = "400",
+					description = "Brak pola (fieldErrors) albo nieznany motyw lub nieczytelny JSON",
+					content = @Content(
+							mediaType = "application/problem+json",
+							schema = @Schema(implementation = ProblemDetail.class))),
+			@ApiResponse(
+					responseCode = "401",
+					description = "Brak tokena, token nieprawidłowy lub wygasły albo konto już nie istnieje",
+					content = @Content(
+							mediaType = "application/problem+json",
+							schema = @Schema(implementation = ProblemDetail.class)))
+	})
+	public ResponseEntity<PreferencesResponse> updatePreferences(@AuthenticationPrincipal UserPrincipal principal,
+			@Valid @RequestBody UpdatePreferencesCommand command) {
+		return ResponseEntity.ok(updatePreferencesUseCase.execute(principal.id(), command));
 	}
 
 }

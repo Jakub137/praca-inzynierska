@@ -15,6 +15,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import pl.saldo.TestcontainersConfiguration;
 import pl.saldo.currency.domain.SupportedCurrency;
+import pl.saldo.user.domain.Theme;
 import pl.saldo.user.domain.UserEntity;
 
 @SpringBootTest
@@ -49,6 +50,10 @@ class UserRepositoryTest {
 		assertThat(loaded.getDefaultCurrency()).isEqualTo(SupportedCurrency.PLN);
 		assertThat(loaded.getCreatedAt()).isEqualTo(NOW);
 		assertThat(loaded.getUpdatedAt()).isEqualTo(NOW);
+		assertThat(loaded.isBudgetAlertsEnabled()).isTrue();
+		assertThat(loaded.isAiSuggestionsEnabled()).isTrue();
+		assertThat(loaded.isWeeklyEmailDigestEnabled()).isFalse();
+		assertThat(loaded.getTheme()).isEqualTo(Theme.LIGHT);
 	}
 
 	@Test
@@ -78,6 +83,34 @@ class UserRepositoryTest {
 
 		assertThatThrownBy(() -> userRepository.saveAndFlush(duplicate))
 				.isInstanceOf(DataIntegrityViolationException.class);
+	}
+
+	// The Java defaults in UserEntity and the SQL defaults in V4 must describe the same values.
+	@Test
+	void shouldApplyColumnDefaultsToRowInsertedWithoutPreferences() {
+		entityManager.createNativeQuery("""
+				INSERT INTO users (email, password_hash, first_name, last_name)
+				VALUES (:email, 'hash', 'Jan', 'Kowalski')""")
+				.setParameter("email", EMAIL)
+				.executeUpdate();
+		entityManager.clear();
+
+		UserEntity loaded = userRepository.findByEmailIgnoreCase(EMAIL).orElseThrow();
+
+		assertThat(loaded.isBudgetAlertsEnabled()).isTrue();
+		assertThat(loaded.isAiSuggestionsEnabled()).isTrue();
+		assertThat(loaded.isWeeklyEmailDigestEnabled()).isFalse();
+		assertThat(loaded.getTheme()).isEqualTo(Theme.LIGHT);
+	}
+
+	@Test
+	void shouldRejectThemeOutsideAllowedValues() {
+		UserEntity saved = userRepository.saveAndFlush(newUser(EMAIL));
+
+		assertThatThrownBy(() -> entityManager.createNativeQuery("UPDATE users SET theme = 'BLUE' WHERE id = :id")
+				.setParameter("id", saved.getId())
+				.executeUpdate())
+				.rootCause().hasMessageContaining("chk_users_theme");
 	}
 
 	private static UserEntity newUser(String email) {

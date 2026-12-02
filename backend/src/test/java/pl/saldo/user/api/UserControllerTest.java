@@ -32,10 +32,14 @@ import pl.saldo.shared.security.JwtService;
 import pl.saldo.shared.security.SecurityConfiguration;
 import pl.saldo.shared.security.UserPrincipal;
 import pl.saldo.user.domain.InvalidPasswordChangeException;
+import pl.saldo.user.domain.Theme;
 import pl.saldo.user.domain.UserEntity;
 import pl.saldo.user.infrastructure.UserRepository;
 import pl.saldo.user.usecase.ChangePasswordCommand;
 import pl.saldo.user.usecase.ChangePasswordUseCase;
+import pl.saldo.user.usecase.GetPreferencesUseCase;
+import pl.saldo.user.usecase.UpdatePreferencesCommand;
+import pl.saldo.user.usecase.UpdatePreferencesUseCase;
 import pl.saldo.user.usecase.UpdateProfileCommand;
 import pl.saldo.user.usecase.UpdateProfileUseCase;
 
@@ -58,6 +62,14 @@ class UserControllerTest {
 			new UpdateProfileCommand("Anna", "Nowak", SupportedCurrency.EUR);
 	private static final UserResponse RESPONSE = new UserResponse(
 			USER_ID, "jan.kowalski@example.com", "Anna", "Nowak", SupportedCurrency.EUR, CREATED_AT);
+	private static final String PREFERENCES_URI = "/api/v1/users/preferences";
+	private static final String PREFERENCES_BODY = """
+			{"budgetAlertsEnabled": false, "aiSuggestionsEnabled": true,
+			"weeklyEmailDigestEnabled": true, "theme": "DARK"}""";
+	private static final UpdatePreferencesCommand PREFERENCES_COMMAND =
+			new UpdatePreferencesCommand(false, true, true, Theme.DARK);
+	private static final PreferencesResponse PREFERENCES_RESPONSE =
+			new PreferencesResponse(false, true, true, Theme.DARK);
 
 	@Autowired
 	private MockMvcTester mvc;
@@ -67,6 +79,12 @@ class UserControllerTest {
 
 	@MockitoBean
 	private ChangePasswordUseCase changePasswordUseCase;
+
+	@MockitoBean
+	private GetPreferencesUseCase getPreferencesUseCase;
+
+	@MockitoBean
+	private UpdatePreferencesUseCase updatePreferencesUseCase;
 
 	@MockitoBean
 	private JwtService jwtService;
@@ -208,6 +226,137 @@ class UserControllerTest {
 
 		assertThat(result).hasStatus(HttpStatus.UNAUTHORIZED);
 		then(changePasswordUseCase).shouldHaveNoInteractions();
+	}
+
+	@Test
+	void shouldReturn200WithPreferencesOnGet() {
+		authenticate();
+		given(getPreferencesUseCase.execute(USER_ID)).willReturn(PREFERENCES_RESPONSE);
+
+		MvcTestResult result = getPreferences();
+
+		assertThat(result).hasStatus(HttpStatus.OK);
+		assertThat(result).bodyJson().extractingPath("$.budgetAlertsEnabled").isEqualTo(false);
+		assertThat(result).bodyJson().extractingPath("$.aiSuggestionsEnabled").isEqualTo(true);
+		assertThat(result).bodyJson().extractingPath("$.weeklyEmailDigestEnabled").isEqualTo(true);
+		assertThat(result).bodyJson().extractingPath("$.theme").isEqualTo("DARK");
+		assertThat(result).bodyJson().doesNotHavePath("$.id");
+		assertThat(result).bodyJson().doesNotHavePath("$.userId");
+	}
+
+	@Test
+	void shouldReturn401ForGetPreferencesWithoutToken() {
+		MvcTestResult result = mvc.get().uri(PREFERENCES_URI).exchange();
+
+		assertThat(result).hasStatus(HttpStatus.UNAUTHORIZED);
+		then(getPreferencesUseCase).shouldHaveNoInteractions();
+	}
+
+	@Test
+	void shouldReturn401ForGetPreferencesWhenUseCaseRejectsMissingAccount() {
+		authenticate();
+		given(getPreferencesUseCase.execute(USER_ID))
+				.willThrow(new InsufficientAuthenticationException("Authenticated user no longer exists"));
+
+		MvcTestResult result = getPreferences();
+
+		assertThat(result).hasStatus(HttpStatus.UNAUTHORIZED);
+		assertThat(result).bodyJson().extractingPath("$.title").isEqualTo("Brak autoryzacji");
+		assertThat(result).bodyText().doesNotContain("no longer exists");
+	}
+
+	@Test
+	void shouldReturn200WithUpdatedPreferences() {
+		authenticate();
+		given(updatePreferencesUseCase.execute(USER_ID, PREFERENCES_COMMAND)).willReturn(PREFERENCES_RESPONSE);
+
+		MvcTestResult result = updatePreferences(PREFERENCES_BODY);
+
+		assertThat(result).hasStatus(HttpStatus.OK);
+		assertThat(result).bodyJson().extractingPath("$.budgetAlertsEnabled").isEqualTo(false);
+		assertThat(result).bodyJson().extractingPath("$.weeklyEmailDigestEnabled").isEqualTo(true);
+		assertThat(result).bodyJson().extractingPath("$.theme").isEqualTo("DARK");
+		assertThat(result).bodyJson().doesNotHavePath("$.userId");
+	}
+
+	@Test
+	void shouldTakeUserIdOnlyFromTokenForPreferencesAndIgnoreIdsInBody() {
+		authenticate();
+		given(updatePreferencesUseCase.execute(USER_ID, PREFERENCES_COMMAND)).willReturn(PREFERENCES_RESPONSE);
+
+		MvcTestResult result = updatePreferences("""
+				{"id": "22222222-2222-2222-2222-222222222222", "userId": "22222222-2222-2222-2222-222222222222",
+				"budgetAlertsEnabled": false, "aiSuggestionsEnabled": true,
+				"weeklyEmailDigestEnabled": true, "theme": "DARK"}""");
+
+		assertThat(result).hasStatus(HttpStatus.OK);
+		then(updatePreferencesUseCase).should().execute(USER_ID, PREFERENCES_COMMAND);
+	}
+
+	@Test
+	void shouldReturn401ForPutPreferencesWithoutToken() {
+		MvcTestResult result = mvc.put().uri(PREFERENCES_URI)
+				.contentType(MediaType.APPLICATION_JSON)
+				.content(PREFERENCES_BODY)
+				.exchange();
+
+		assertThat(result).hasStatus(HttpStatus.UNAUTHORIZED);
+		then(updatePreferencesUseCase).shouldHaveNoInteractions();
+	}
+
+	@Test
+	void shouldReturn401ForPutPreferencesWhenUseCaseRejectsMissingAccount() {
+		authenticate();
+		given(updatePreferencesUseCase.execute(USER_ID, PREFERENCES_COMMAND))
+				.willThrow(new InsufficientAuthenticationException("Authenticated user no longer exists"));
+
+		MvcTestResult result = updatePreferences(PREFERENCES_BODY);
+
+		assertThat(result).hasStatus(HttpStatus.UNAUTHORIZED);
+		assertThat(result).bodyJson().extractingPath("$.title").isEqualTo("Brak autoryzacji");
+	}
+
+	@Test
+	void shouldReturn400WithSortedFieldErrorsForMissingPreferences() {
+		authenticate();
+
+		MvcTestResult result = updatePreferences("{}");
+
+		assertThat(result).hasStatus(HttpStatus.BAD_REQUEST);
+		assertThat(result).bodyJson().extractingPath("$.title").isEqualTo("Błąd walidacji");
+		assertThat(result).bodyJson().extractingPath("$.fieldErrors").asArray().hasSize(4);
+		assertThat(result).bodyJson().extractingPath("$.fieldErrors[0].field").isEqualTo("aiSuggestionsEnabled");
+		assertThat(result).bodyJson().extractingPath("$.fieldErrors[1].field").isEqualTo("budgetAlertsEnabled");
+		assertThat(result).bodyJson().extractingPath("$.fieldErrors[2].field").isEqualTo("theme");
+		assertThat(result).bodyJson().extractingPath("$.fieldErrors[3].field").isEqualTo("weeklyEmailDigestEnabled");
+		then(updatePreferencesUseCase).shouldHaveNoInteractions();
+	}
+
+	@Test
+	void shouldReturn400ForUnknownTheme() {
+		authenticate();
+
+		MvcTestResult result = updatePreferences("""
+				{"budgetAlertsEnabled": true, "aiSuggestionsEnabled": true,
+				"weeklyEmailDigestEnabled": false, "theme": "BLUE"}""");
+
+		assertThat(result).hasStatus(HttpStatus.BAD_REQUEST);
+		assertThat(result).bodyJson().extractingPath("$.title").isEqualTo("Nieprawidłowe żądanie");
+		then(updatePreferencesUseCase).shouldHaveNoInteractions();
+	}
+
+	private MvcTestResult getPreferences() {
+		return mvc.get().uri(PREFERENCES_URI)
+				.header(HttpHeaders.AUTHORIZATION, "Bearer " + TOKEN)
+				.exchange();
+	}
+
+	private MvcTestResult updatePreferences(String body) {
+		return mvc.put().uri(PREFERENCES_URI)
+				.header(HttpHeaders.AUTHORIZATION, "Bearer " + TOKEN)
+				.contentType(MediaType.APPLICATION_JSON)
+				.content(body)
+				.exchange();
 	}
 
 	private MvcTestResult changePassword(String body) {

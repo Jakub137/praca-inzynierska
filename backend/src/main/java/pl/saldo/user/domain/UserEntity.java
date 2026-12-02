@@ -22,6 +22,12 @@ import pl.saldo.currency.domain.SupportedCurrency;
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class UserEntity {
 
+	// Equal to the column defaults in V4__add_user_preferences.sql.
+	private static final boolean DEFAULT_BUDGET_ALERTS_ENABLED = true;
+	private static final boolean DEFAULT_AI_SUGGESTIONS_ENABLED = true;
+	private static final boolean DEFAULT_WEEKLY_EMAIL_DIGEST_ENABLED = false;
+	private static final Theme DEFAULT_THEME = Theme.LIGHT;
+
 	@Id
 	@GeneratedValue(strategy = GenerationType.UUID)
 	@Column(name = "id", nullable = false, updatable = false)
@@ -43,6 +49,19 @@ public class UserEntity {
 	@Column(name = "default_currency", nullable = false, length = 3)
 	private SupportedCurrency defaultCurrency;
 
+	@Column(name = "budget_alerts_enabled", nullable = false)
+	private boolean budgetAlertsEnabled;
+
+	@Column(name = "ai_suggestions_enabled", nullable = false)
+	private boolean aiSuggestionsEnabled;
+
+	@Column(name = "weekly_email_digest_enabled", nullable = false)
+	private boolean weeklyEmailDigestEnabled;
+
+	@Enumerated(EnumType.STRING)
+	@Column(name = "theme", nullable = false, length = 10)
+	private Theme theme;
+
 	@Column(name = "created_at", nullable = false, updatable = false)
 	private Instant createdAt;
 
@@ -61,6 +80,10 @@ public class UserEntity {
 		this.firstName = firstName;
 		this.lastName = lastName;
 		this.defaultCurrency = defaultCurrency;
+		this.budgetAlertsEnabled = DEFAULT_BUDGET_ALERTS_ENABLED;
+		this.aiSuggestionsEnabled = DEFAULT_AI_SUGGESTIONS_ENABLED;
+		this.weeklyEmailDigestEnabled = DEFAULT_WEEKLY_EMAIL_DIGEST_ENABLED;
+		this.theme = DEFAULT_THEME;
 		this.createdAt = now;
 		this.updatedAt = now;
 	}
@@ -76,6 +99,20 @@ public class UserEntity {
 	// Takes an already encoded hash: the entity never sees the raw password.
 	public void changePassword(String newPasswordHash, Instant now) {
 		this.passwordHash = newPasswordHash;
+		this.updatedAt = now;
+	}
+
+	// The values arrive already validated by UpdatePreferencesCommand.
+	public void updatePreferences(
+			boolean budgetAlertsEnabled,
+			boolean aiSuggestionsEnabled,
+			boolean weeklyEmailDigestEnabled,
+			Theme theme,
+			Instant now) {
+		this.budgetAlertsEnabled = budgetAlertsEnabled;
+		this.aiSuggestionsEnabled = aiSuggestionsEnabled;
+		this.weeklyEmailDigestEnabled = weeklyEmailDigestEnabled;
+		this.theme = theme;
 		this.updatedAt = now;
 	}
 
