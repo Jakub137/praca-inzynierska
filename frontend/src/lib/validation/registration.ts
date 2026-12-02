@@ -5,6 +5,8 @@ export const EMAIL_MAX_LENGTH = 150;
 export const PASSWORD_MIN_LENGTH = 8;
 export const PASSWORD_MAX_LENGTH = 64;
 export const PASSWORD_MAX_BYTES = 72;
+export const PASSWORD_TOO_MANY_BYTES_MESSAGE =
+  "Hasło jest zbyt długie. Skróć je albo użyj mniejszej liczby polskich liter i znaków specjalnych";
 
 const HTTP_BAD_REQUEST = 400;
 const HTTP_CONFLICT = 409;
@@ -85,7 +87,7 @@ export function validateEmail(value: string): string | undefined {
   return undefined;
 }
 
-function validatePassword(value: string): string | undefined {
+export function validatePassword(value: string): string | undefined {
   if (value.length === 0) {
     return "Hasło jest wymagane";
   }
@@ -106,7 +108,7 @@ function validatePassword(value: string): string | undefined {
   }
   // BCrypt ignores everything past 72 bytes, and Polish letters take 2 bytes each in UTF-8.
   if (new TextEncoder().encode(value).length > PASSWORD_MAX_BYTES) {
-    return "Hasło jest zbyt długie. Skróć je albo użyj mniejszej liczby polskich liter i znaków specjalnych";
+    return PASSWORD_TOO_MANY_BYTES_MESSAGE;
   }
   return undefined;
 }

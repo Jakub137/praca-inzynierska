@@ -21,7 +21,10 @@ const readSessionTokenMock = vi.hoisted(() =>
 );
 const showToastMock = vi.hoisted(() => vi.fn<(message: string) => void>());
 
-vi.mock("@/lib/api/users", () => ({ updateProfile: updateProfileMock }));
+vi.mock("@/lib/api/users", () => ({
+  updateProfile: updateProfileMock,
+  changePassword: vi.fn(),
+}));
 vi.mock("@/lib/auth/session", () => ({
   readSessionToken: readSessionTokenMock,
 }));
@@ -156,14 +159,14 @@ describe("SettingsDialog", () => {
     }
   });
 
-  it("shows the coming-soon message and no save button on another tab", () => {
+  it("shows the coming-soon message and no save button on the Preferences tab", () => {
     renderDialog();
 
-    fireEvent.click(tab(SECURITY_TAB));
+    fireEvent.click(tab(PREFERENCES_TAB));
 
-    expect(tab(SECURITY_TAB).getAttribute("aria-selected")).toBe("true");
+    expect(tab(PREFERENCES_TAB).getAttribute("aria-selected")).toBe("true");
     expect(
-      screen.getByRole("tabpanel", { name: SECURITY_TAB }).textContent,
+      screen.getByRole("tabpanel", { name: PREFERENCES_TAB }).textContent,
     ).toBe("Ta sekcja będzie dostępna wkrótce.");
     expect(screen.queryByRole("tabpanel", { name: PROFILE_TAB })).toBeNull();
     expect(screen.queryByRole("button", { name: "Zapisz zmiany" })).toBeNull();
