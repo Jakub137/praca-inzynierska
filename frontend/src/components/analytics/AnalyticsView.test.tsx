@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { AnalyticsView } from "@/components/analytics/AnalyticsView";
 import type { AnalyticsMonths } from "@/lib/analytics/period";
+import { buildMonthOptions } from "@/lib/transactions/months";
 
 const pushMock = vi.hoisted(() => vi.fn());
 const useMonthlyBalanceMock = vi.hoisted(() => vi.fn());
@@ -26,6 +27,13 @@ vi.mock("@/hooks/useCategoryDistribution", () => ({
   }),
 }));
 
+// The report card shows a toast after a download; here nothing is downloaded.
+vi.mock("@/hooks/useToast", () => ({
+  useToast: () => ({ showToast: vi.fn() }),
+}));
+
+const MONTH_LIST = buildMonthOptions(new Date(2026, 10, 15));
+
 function periodSelect(): HTMLSelectElement {
   return screen.getByLabelText("Okres") as HTMLSelectElement;
 }
@@ -35,7 +43,7 @@ function choosePeriod(value: string) {
 }
 
 function renderView(months: AnalyticsMonths = 6) {
-  return render(<AnalyticsView months={months} />);
+  return render(<AnalyticsView months={months} monthOptions={MONTH_LIST} />);
 }
 
 describe("AnalyticsView period filter", () => {
@@ -85,9 +93,9 @@ describe("AnalyticsView period filter", () => {
   it("follows the address again after going back", () => {
     const { rerender } = renderView(6);
     choosePeriod("3");
-    rerender(<AnalyticsView months={3} />);
+    rerender(<AnalyticsView months={3} monthOptions={MONTH_LIST} />);
 
-    rerender(<AnalyticsView months={6} />);
+    rerender(<AnalyticsView months={6} monthOptions={MONTH_LIST} />);
 
     expect(periodSelect().value).toBe("6");
   });
@@ -115,5 +123,25 @@ describe("AnalyticsView chart cards", () => {
     renderView(12);
 
     expect(useCategoryDistributionMock).toHaveBeenLastCalledWith(12);
+  });
+});
+
+describe("AnalyticsView report card", () => {
+  it("renders the report export card as a named region", () => {
+    renderView();
+
+    expect(
+      screen.getByRole("region", { name: "Eksport raportów" }),
+    ).toBeTruthy();
+  });
+
+  it("passes the month list to the PDF select", () => {
+    renderView();
+
+    const select = screen.getByLabelText(
+      "Miesiąc raportu",
+    ) as HTMLSelectElement;
+    expect(select.options).toHaveLength(12);
+    expect(select.value).toBe("2026-11");
   });
 });

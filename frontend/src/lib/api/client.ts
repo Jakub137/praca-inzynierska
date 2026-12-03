@@ -4,9 +4,12 @@ import { notifyUnauthorized } from "@/lib/auth/events";
 import type { ProblemDetail } from "@/types/api";
 
 export const REQUEST_TIMEOUT_MS = 5000;
+// A report is built or streamed by the server, so a download gets a longer limit than a JSON call.
+export const DOWNLOAD_TIMEOUT_MS = 60000;
 
 const HTTP_NO_CONTENT = 204;
 const HTTP_UNAUTHORIZED = 401;
+const DOWNLOAD_ACCEPT = "*/*";
 
 type HttpMethod = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
 
@@ -14,6 +17,11 @@ export type RequestOptions = {
   readonly method?: HttpMethod;
   readonly body?: unknown;
   readonly token?: string;
+};
+
+type TransportOptions = RequestOptions & {
+  readonly accept?: string;
+  readonly timeoutMs?: number;
 };
 
 function getBaseUrl(): string {
@@ -24,8 +32,10 @@ function getBaseUrl(): string {
   return baseUrl.replace(/\/+$/, "");
 }
 
-function buildHeaders(options: RequestOptions): Record<string, string> {
-  const headers: Record<string, string> = { Accept: "application/json" };
+function buildHeaders(options: TransportOptions): Record<string, string> {
+  const headers: Record<string, string> = {
+    Accept: options.accept ?? "application/json",
+  };
   if (options.body !== undefined) {
     headers["Content-Type"] = "application/json";
   }
@@ -44,24 +54,26 @@ function isTimeoutError(error: unknown): boolean {
   );
 }
 
+function toTransportError(error: unknown): Error {
+  return isTimeoutError(error) ? new RequestTimeoutError() : new NetworkError();
+}
+
 function isPublicAuthPath(path: string): boolean {
   const pathname = path.split("?")[0];
   return PUBLIC_AUTH_API_PATHS.some((publicPath) => publicPath === pathname);
 }
 
-async function send(url: string, options: RequestOptions): Promise<Response> {
+async function send(url: string, options: TransportOptions): Promise<Response> {
   try {
     return await fetch(url, {
       method: options.method ?? "GET",
       headers: buildHeaders(options),
       body:
         options.body === undefined ? undefined : JSON.stringify(options.body),
-      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+      signal: AbortSignal.timeout(options.timeoutMs ?? REQUEST_TIMEOUT_MS),
     });
   } catch (error) {
-    throw isTimeoutError(error)
-      ? new RequestTimeoutError()
-      : new NetworkError();
+    throw toTransportError(error);
   }
 }
 
@@ -104,4 +116,41 @@ export async function apiRequest<T>(
 ): Promise<T> {
   const { data } = await apiRequestWithStatus<T>(path, options);
   return data;
+}
+
+export type ApiDownload = {
+  readonly blob: Blob;
+  // The raw header; the file name is read from it by lib/reports/fileName.ts.
+  readonly contentDisposition: string | null;
+};
+
+async function readBlob(response: Response): Promise<Blob> {
+  try {
+    return await response.blob();
+  } catch (error) {
+    throw toTransportError(error);
+  }
+}
+
+// Same error rules as apiRequest, but a success body is a file, not JSON.
+// The time limit also covers reading the body.
+export async function apiDownload(
+  path: string,
+  token: string,
+): Promise<ApiDownload> {
+  const response = await send(`${getBaseUrl()}${path}`, {
+    token,
+    accept: DOWNLOAD_ACCEPT,
+    timeoutMs: DOWNLOAD_TIMEOUT_MS,
+  });
+  if (!response.ok) {
+    if (response.status === HTTP_UNAUTHORIZED) {
+      notifyUnauthorized();
+    }
+    throw new ApiError(response.status, await parseProblem(response));
+  }
+  return {
+    blob: await readBlob(response),
+    contentDisposition: response.headers.get("Content-Disposition"),
+  };
 }

@@ -17,6 +17,10 @@ vi.mock("@/hooks/useCategoryDistribution", () => ({
   }),
 }));
 
+vi.mock("@/hooks/useToast", () => ({
+  useToast: () => ({ showToast: vi.fn() }),
+}));
+
 async function renderPage(
   searchParams: Record<string, string | string[] | undefined> = {},
 ) {
@@ -50,6 +54,15 @@ describe("AnalyticsPage", () => {
     await renderPage({ months: "12" });
 
     expect(selectedPeriod()).toBe("12");
+  });
+
+  it("gives the report card the twelve last months", async () => {
+    await renderPage();
+
+    const select = screen.getByLabelText(
+      "Miesiąc raportu",
+    ) as HTMLSelectElement;
+    expect(select.options).toHaveLength(12);
   });
 
   it.each(["9", "abc", ""])(
