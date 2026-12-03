@@ -7,6 +7,8 @@ type SettingsFormFooterProps = {
   formId: string;
   submitLabel: string;
   isSubmitting: boolean;
+  // False while there is nothing to save yet (e.g. the preferences are still loading).
+  canSubmit?: boolean;
   onCancel: () => void;
 };
 
@@ -14,6 +16,7 @@ export function SettingsFormFooter({
   formId,
   submitLabel,
   isSubmitting,
+  canSubmit = true,
   onCancel,
 }: SettingsFormFooterProps) {
   return (
@@ -21,7 +24,7 @@ export function SettingsFormFooter({
       <Button variant="secondary" onClick={onCancel}>
         Anuluj
       </Button>
-      <Button type="submit" form={formId} disabled={isSubmitting}>
+      <Button type="submit" form={formId} disabled={isSubmitting || !canSubmit}>
         {isSubmitting ? SAVING_LABEL : submitLabel}
       </Button>
     </div>

@@ -1,6 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { changePassword, updateProfile } from "@/lib/api/users";
-import type { ChangePasswordRequest, UpdateProfileRequest } from "@/types/api";
+import {
+  changePassword,
+  getPreferences,
+  updatePreferences,
+  updateProfile,
+} from "@/lib/api/users";
+import type {
+  ChangePasswordRequest,
+  PreferencesResponse,
+  UpdateProfileRequest,
+} from "@/types/api";
 
 const BASE_URL = "http://localhost:8080/api/v1";
 const fetchMock = vi.fn<typeof fetch>();
@@ -12,6 +21,12 @@ const REQUEST: UpdateProfileRequest = {
 const PASSWORD_REQUEST: ChangePasswordRequest = {
   currentPassword: " Stare1!haslo ",
   newPassword: " Nowe2@haslo ",
+};
+const PREFERENCES: PreferencesResponse = {
+  budgetAlertsEnabled: true,
+  aiSuggestionsEnabled: false,
+  weeklyEmailDigestEnabled: true,
+  theme: "SYSTEM",
 };
 
 function jsonResponse(body: unknown, status: number): Response {
@@ -103,5 +118,46 @@ describe("users API", () => {
     await expect(changePassword("abc", PASSWORD_REQUEST)).rejects.toMatchObject(
       { status: 400, problem },
     );
+  });
+
+  it("gets the preferences with the Bearer token and no body", async () => {
+    fetchMock.mockResolvedValue(jsonResponse(PREFERENCES, 200));
+
+    const result = await getPreferences("abc");
+
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(url).toBe(`${BASE_URL}/users/preferences`);
+    expect(init?.method).toBe("GET");
+    expect(init?.body).toBeUndefined();
+    expect(init?.headers).toEqual({
+      Accept: "application/json",
+      Authorization: "Bearer abc",
+    });
+    expect(result).toEqual(PREFERENCES);
+  });
+
+  it("puts all four preferences as JSON and returns the new state", async () => {
+    fetchMock.mockResolvedValue(jsonResponse(PREFERENCES, 200));
+
+    const result = await updatePreferences("abc", PREFERENCES);
+
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(url).toBe(`${BASE_URL}/users/preferences`);
+    expect(init?.method).toBe("PUT");
+    expect(init?.body).toBe(JSON.stringify(PREFERENCES));
+    expect(init?.headers).toEqual({
+      Accept: "application/json",
+      "Content-Type": "application/json",
+      Authorization: "Bearer abc",
+    });
+    expect(result).toEqual(PREFERENCES);
+  });
+
+  it("rejects with the status when saving the preferences fails", async () => {
+    fetchMock.mockResolvedValue(jsonResponse({ status: 500 }, 500));
+
+    await expect(updatePreferences("abc", PREFERENCES)).rejects.toMatchObject({
+      status: 500,
+    });
   });
 });

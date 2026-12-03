@@ -6,12 +6,20 @@ import { PrimaryGoalCard } from "@/components/dashboard/PrimaryGoalCard";
 import { RecentTransactionsCard } from "@/components/dashboard/RecentTransactionsCard";
 import { SavingsMetricCard } from "@/components/dashboard/SavingsMetricCard";
 import { SummaryMetricCards } from "@/components/dashboard/SummaryMetricCards";
+import { useAiSuggestionsEnabled } from "@/hooks/useAiSuggestionsEnabled";
 import { useBudgetUsage } from "@/hooks/useBudgetUsage";
 import { useDashboardInsight } from "@/hooks/useDashboardInsight";
 import { useDashboardSummary } from "@/hooks/useDashboardSummary";
 import { useRecentTransactions } from "@/hooks/useRecentTransactions";
 import { useSavingsGoals } from "@/hooks/useSavingsGoals";
 import { formatMonthName } from "@/lib/transactions/months";
+
+// A hint without its own skeleton or error message (see AiInsightBanner).
+// Mounted only when the AI suggestions are on, so a turned-off module sends no request either.
+function DashboardAiInsight() {
+  const insight = useDashboardInsight();
+  return <AiInsightBanner state={insight.state} />;
+}
 
 // Every widget has its own request, loading, error and empty state: one failure leaves the others alone.
 // The goals are fetched once and shared by the "Odłożone na cele" card and the primary goal widget.
@@ -21,8 +29,7 @@ export function DashboardView() {
   const transactions = useRecentTransactions();
   // null: the current month, picked by the backend (Europe/Warsaw).
   const budgets = useBudgetUsage(null);
-  // A hint without its own skeleton or error message (see AiInsightBanner).
-  const insight = useDashboardInsight();
+  const isAiEnabled = useAiSuggestionsEnabled();
 
   if (summary.state.status === "idle") {
     return null;
@@ -45,7 +52,7 @@ export function DashboardView() {
         <SummaryMetricCards state={summary.state} onRetry={summary.retry} />
         <SavingsMetricCard state={goals.state} onRetry={goals.retry} />
       </div>
-      <AiInsightBanner state={insight.state} />
+      {isAiEnabled && <DashboardAiInsight />}
       <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-2">
         <RecentTransactionsCard
           state={transactions.state}

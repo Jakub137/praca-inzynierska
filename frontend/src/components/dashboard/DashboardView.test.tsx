@@ -21,11 +21,19 @@ import type {
   SavingsGoalsState,
   UseSavingsGoalsResult,
 } from "@/hooks/useSavingsGoals";
+import {
+  PreferencesContext,
+  type PreferencesContextValue,
+} from "@/lib/preferences/preferencesContext";
 import { TEST_BUDGET_USAGE } from "@/test-utils/budgets";
 import { TEST_SUMMARY } from "@/test-utils/dashboard";
 import { TEST_INSIGHT_MESSAGE } from "@/test-utils/dashboardInsight";
 import { TEST_GOALS, TEST_TODAY } from "@/test-utils/goals";
 import { makePage, TEST_TRANSACTIONS } from "@/test-utils/transactions";
+import {
+  makePreferencesValue,
+  TEST_PREFERENCES,
+} from "@/test-utils/preferences";
 
 const useDashboardSummaryMock = vi.hoisted(() =>
   vi.fn<() => UseDashboardSummaryResult>(),
@@ -76,7 +84,10 @@ const READY_STATES: ViewStates = {
   insight: { status: "ready", insight: null },
 };
 
-function renderView(overrides: Partial<ViewStates> = {}) {
+function renderView(
+  overrides: Partial<ViewStates> = {},
+  preferences: PreferencesContextValue = makePreferencesValue(),
+) {
   const states = { ...READY_STATES, ...overrides };
   const retries = {
     summary: vi.fn(),
@@ -105,7 +116,11 @@ function renderView(overrides: Partial<ViewStates> = {}) {
     state: states.insight,
     retry: retries.insight,
   });
-  const result = render(<DashboardView />);
+  const result = render(
+    <PreferencesContext.Provider value={preferences}>
+      <DashboardView />
+    </PreferencesContext.Provider>,
+  );
   return { ...result, retries };
 }
 
@@ -241,6 +256,46 @@ describe("DashboardView", () => {
     expect(screen.queryByRole("alert")).toBeNull();
     expect(
       screen.getByRole("heading", { level: 2, name: "Dostępne środki" }),
+    ).toBeDefined();
+  });
+
+  it("hides the banner when the user turned the AI suggestions off", () => {
+    renderView(
+      { insight: INSIGHT_READY },
+      makePreferencesValue({
+        preferences: { ...TEST_PREFERENCES, aiSuggestionsEnabled: false },
+      }),
+    );
+
+    expect(
+      screen.queryByRole("region", { name: "Sugestia modułu AI" }),
+    ).toBeNull();
+    expect(useDashboardInsightMock).not.toHaveBeenCalled();
+    expect(
+      screen.getByRole("heading", { level: 2, name: "Dostępne środki" }),
+    ).toBeDefined();
+  });
+
+  it("hides the banner while the preferences load", () => {
+    renderView(
+      { insight: INSIGHT_READY },
+      makePreferencesValue({ status: "loading", preferences: undefined }),
+    );
+
+    expect(
+      screen.queryByRole("region", { name: "Sugestia modułu AI" }),
+    ).toBeNull();
+    expect(useDashboardInsightMock).not.toHaveBeenCalled();
+  });
+
+  it("shows the banner when the preferences could not be loaded", () => {
+    renderView(
+      { insight: INSIGHT_READY },
+      makePreferencesValue({ status: "error", preferences: undefined }),
+    );
+
+    expect(
+      screen.getByRole("region", { name: "Sugestia modułu AI" }),
     ).toBeDefined();
   });
 });
