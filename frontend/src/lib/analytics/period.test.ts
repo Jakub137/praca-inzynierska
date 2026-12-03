@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   buildAnalyticsHref,
+  getAnalyticsPeriodLabel,
   parseAnalyticsMonths,
 } from "@/lib/analytics/period";
 
@@ -28,5 +29,15 @@ describe("buildAnalyticsHref", () => {
 
   it.each([3, 12] as const)("puts %i months into the address", (months) => {
     expect(buildAnalyticsHref(months)).toBe(`/analytics?months=${months}`);
+  });
+});
+
+describe("getAnalyticsPeriodLabel", () => {
+  it.each([
+    [3, "Ostatnie 3 miesiące"],
+    [6, "Ostatnie 6 miesięcy"],
+    [12, "Ostatnie 12 miesięcy"],
+  ] as const)("names the period of %i months", (months, label) => {
+    expect(getAnalyticsPeriodLabel(months)).toBe(label);
   });
 });

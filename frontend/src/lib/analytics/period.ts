@@ -27,3 +27,8 @@ export function buildAnalyticsHref(months: AnalyticsMonths): string {
     ? ANALYTICS_PATH
     : `${ANALYTICS_PATH}?months=${months}`;
 }
+
+export function getAnalyticsPeriodLabel(months: AnalyticsMonths): string {
+  const period = ANALYTICS_PERIODS.find((option) => option.months === months);
+  return period === undefined ? String(months) : period.label;
+}
