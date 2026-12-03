@@ -6,6 +6,7 @@ import {
   TransactionFormFields,
 } from "@/components/transactions/TransactionFormFields";
 import { FormDialogFrame } from "@/components/ui/FormDialogFrame";
+import { useAiSuggestionsEnabled } from "@/hooks/useAiSuggestionsEnabled";
 import { type CategoriesState, useCategories } from "@/hooks/useCategories";
 import { useCategorySuggestion } from "@/hooks/useCategorySuggestion";
 import { useCurrencyRates } from "@/hooks/useCurrencyRates";
@@ -73,6 +74,7 @@ export function TransactionDialog({
   savedTransaction,
 }: TransactionDialogProps) {
   const categoriesState = useCategories();
+  const isAiEnabled = useAiSuggestionsEnabled();
   const ratesState = useCurrencyRates();
   const categories =
     categoriesState.status === "ready"
@@ -80,9 +82,9 @@ export function TransactionDialog({
       : NO_CATEGORIES;
   const rates = ratesState.status === "ready" ? ratesState.rates : NO_RATES;
   const form = useTransactionForm({ initialValues, categories, onSubmit });
-  // Only a new transaction gets a suggestion; the suggested category is set like any other change.
+  // Only a new transaction gets a suggestion, and only when the user left the AI suggestions on.
   const suggestion = useCategorySuggestion({
-    enabled: mode === "create",
+    enabled: mode === "create" && isAiEnabled,
     description: form.values.description,
     amount: form.values.amount,
     type: form.selectedType,

@@ -159,7 +159,7 @@ describe("SettingsDialog", () => {
     }
   });
 
-  it("shows the coming-soon message and no save button on the Preferences tab", () => {
+  it("shows the Preferences panel with its own footer instead of the profile one", () => {
     renderDialog();
 
     fireEvent.click(tab(PREFERENCES_TAB));
@@ -167,17 +167,17 @@ describe("SettingsDialog", () => {
     expect(tab(PREFERENCES_TAB).getAttribute("aria-selected")).toBe("true");
     expect(
       screen.getByRole("tabpanel", { name: PREFERENCES_TAB }).textContent,
-    ).toBe("Ta sekcja będzie dostępna wkrótce.");
+    ).toBe("Wczytywanie preferencji…");
     expect(screen.queryByRole("tabpanel", { name: PROFILE_TAB })).toBeNull();
     expect(screen.queryByRole("button", { name: "Zapisz zmiany" })).toBeNull();
-  });
-
-  it("offers Zamknij next to the header close button on another tab", () => {
-    renderDialog();
-
-    fireEvent.click(tab(PREFERENCES_TAB));
-
-    expect(screen.getAllByRole("button", { name: "Zamknij" })).toHaveLength(2);
+    expect(screen.getByRole("button", { name: "Anuluj" })).toBeTruthy();
+    expect(
+      (
+        screen.getByRole("button", {
+          name: "Zapisz ustawienia",
+        }) as HTMLButtonElement
+      ).disabled,
+    ).toBe(true);
   });
 
   it("keeps the typed values when switching tabs", () => {

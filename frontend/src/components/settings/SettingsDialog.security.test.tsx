@@ -315,7 +315,7 @@ describe("SettingsDialog: Security tab", () => {
     expect(valueOf(CONFIRMATION)).toBe("");
   });
 
-  it("makes only the panel without fields a tab stop", () => {
+  it("does not make the panels with fields a tab stop", () => {
     renderDialog();
 
     expect(
@@ -329,7 +329,7 @@ describe("SettingsDialog: Security tab", () => {
     expect(
       screen
         .getByRole("tabpanel", { name: PREFERENCES_TAB })
-        .getAttribute("tabindex"),
-    ).toBe("0");
+        .hasAttribute("tabindex"),
+    ).toBe(false);
   });
 });

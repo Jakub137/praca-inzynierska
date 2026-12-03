@@ -14,6 +14,10 @@ import {
 } from "@/components/transactions/TransactionDialog";
 import type { CategoriesState } from "@/hooks/useCategories";
 import type { CurrencyRatesState } from "@/hooks/useCurrencyRates";
+import {
+  PreferencesContext,
+  type PreferencesContextValue,
+} from "@/lib/preferences/preferencesContext";
 import { SUGGESTION_DEBOUNCE_MS } from "@/lib/transactions/categorySuggestion";
 import { createEmptyFormValues } from "@/lib/transactions/transactionForm";
 import { TEST_CATEGORIES } from "@/test-utils/categories";
@@ -24,6 +28,10 @@ import {
 } from "@/test-utils/categorySuggestion";
 import { TEST_RATES } from "@/test-utils/currencyRates";
 import { installDialogStub } from "@/test-utils/dialog";
+import {
+  makePreferencesValue,
+  TEST_PREFERENCES,
+} from "@/test-utils/preferences";
 import type {
   CategorySuggestionResponse,
   SuggestCategoryRequest,
@@ -62,16 +70,21 @@ const CATEGORY = "Kategoria *";
 const BADGE_TEXT = "Moduł AI: 94% trafności";
 const INITIAL_VALUES = createEmptyFormValues("2026-11-25");
 
-function renderDialog(overrides: Partial<TransactionDialogProps> = {}) {
+function renderDialog(
+  overrides: Partial<TransactionDialogProps> = {},
+  preferences: PreferencesContextValue = makePreferencesValue(),
+) {
   const onSubmit = vi.fn(() => Promise.resolve());
   render(
-    <TransactionDialog
-      mode="create"
-      initialValues={INITIAL_VALUES}
-      onClose={vi.fn()}
-      onSubmit={onSubmit}
-      {...overrides}
-    />,
+    <PreferencesContext.Provider value={preferences}>
+      <TransactionDialog
+        mode="create"
+        initialValues={INITIAL_VALUES}
+        onClose={vi.fn()}
+        onSubmit={onSubmit}
+        {...overrides}
+      />
+    </PreferencesContext.Provider>,
   );
   return { onSubmit };
 }
@@ -226,5 +239,43 @@ describe("TransactionDialog category suggestion", () => {
         description: "Biedronka zakupy na weekend",
       }),
     );
+  });
+
+  it("does not ask when the user turned the AI suggestions off", async () => {
+    renderDialog(
+      {},
+      makePreferencesValue({
+        preferences: { ...TEST_PREFERENCES, aiSuggestionsEnabled: false },
+      }),
+    );
+
+    await suggestFor("Biedronka zakupy na weekend");
+
+    expect(suggestCategoryMock).not.toHaveBeenCalled();
+    expect(categorySelect().value).toBe("");
+    expect(screen.queryByText(/Moduł AI/)).toBeNull();
+  });
+
+  it("does not ask while the preferences load", async () => {
+    renderDialog(
+      {},
+      makePreferencesValue({ status: "loading", preferences: undefined }),
+    );
+
+    await suggestFor("Biedronka zakupy na weekend");
+
+    expect(suggestCategoryMock).not.toHaveBeenCalled();
+  });
+
+  it("asks when the preferences could not be loaded", async () => {
+    renderDialog(
+      {},
+      makePreferencesValue({ status: "error", preferences: undefined }),
+    );
+
+    await suggestFor("Biedronka zakupy na weekend");
+
+    expect(suggestCategoryMock).toHaveBeenCalledTimes(1);
+    expect(categorySelect().value).toBe("1");
   });
 });

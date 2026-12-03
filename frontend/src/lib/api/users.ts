@@ -1,6 +1,8 @@
 import { apiRequest } from "@/lib/api/client";
 import type {
   ChangePasswordRequest,
+  PreferencesResponse,
+  UpdatePreferencesRequest,
   UpdateProfileRequest,
   UserResponse,
 } from "@/types/api";
@@ -23,6 +25,22 @@ export function changePassword(
   request: ChangePasswordRequest,
 ): Promise<void> {
   return apiRequest<void>("/users/password", {
+    method: "PUT",
+    body: request,
+    token,
+  });
+}
+
+export function getPreferences(token: string): Promise<PreferencesResponse> {
+  return apiRequest<PreferencesResponse>("/users/preferences", { token });
+}
+
+// 200 with the new state: the dialog needs no second request.
+export function updatePreferences(
+  token: string,
+  request: UpdatePreferencesRequest,
+): Promise<PreferencesResponse> {
+  return apiRequest<PreferencesResponse>("/users/preferences", {
     method: "PUT",
     body: request,
     token,

@@ -47,6 +47,18 @@ export type ChangePasswordRequest = {
   readonly newPassword: string;
 };
 
+export type Theme = "LIGHT" | "DARK" | "SYSTEM";
+
+export type PreferencesResponse = {
+  readonly budgetAlertsEnabled: boolean;
+  readonly aiSuggestionsEnabled: boolean;
+  readonly weeklyEmailDigestEnabled: boolean;
+  readonly theme: Theme;
+};
+
+// PUT needs all four fields, so the request has the shape of the response.
+export type UpdatePreferencesRequest = PreferencesResponse;
+
 export type LoginRequest = {
   readonly email: string;
   readonly password: string;

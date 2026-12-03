@@ -2,16 +2,16 @@
 
 import { type ReactNode, type RefObject, useId, useState } from "react";
 import { PasswordTab } from "@/components/settings/PasswordTab";
+import { PreferencesTab } from "@/components/settings/PreferencesTab";
 import { ProfileTab } from "@/components/settings/ProfileTab";
 import { SettingsFormFooter } from "@/components/settings/SettingsFormFooter";
 import { SettingsTabList } from "@/components/settings/SettingsTabList";
-import { Button } from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
 import { useChangePassword } from "@/hooks/useChangePassword";
 import { usePasswordForm } from "@/hooks/usePasswordForm";
+import { usePreferencesForm } from "@/hooks/usePreferencesForm";
 import { useProfileForm } from "@/hooks/useProfileForm";
 import { useUpdateProfile } from "@/hooks/useUpdateProfile";
-import { FOCUS_RING } from "@/lib/focusRing";
 import {
   DEFAULT_SETTINGS_TAB,
   getTabButtonId,
@@ -20,10 +20,6 @@ import {
   type SettingsTabId,
 } from "@/lib/settings/settingsTabs";
 import type { AuthUserResponse } from "@/types/api";
-
-const COMING_SOON_MESSAGE = "Ta sekcja będzie dostępna wkrótce.";
-// A panel without focusable content is a tab stop itself (WAI-ARIA tabs pattern).
-const PANELS_WITHOUT_FIELDS: readonly SettingsTabId[] = ["preferences"];
 
 type SettingsDialogProps = {
   user: AuthUserResponse;
@@ -39,6 +35,7 @@ export function SettingsDialog({
   const idPrefix = useId();
   const profileFormId = `${idPrefix}-profile-form`;
   const passwordFormId = `${idPrefix}-password-form`;
+  const preferencesFormId = `${idPrefix}-preferences-form`;
   const [activeTab, setActiveTab] =
     useState<SettingsTabId>(DEFAULT_SETTINGS_TAB);
   const saveProfile = useUpdateProfile({ onUpdated: onClose });
@@ -47,6 +44,7 @@ export function SettingsDialog({
   // Closing the dialog unmounts this component, so the typed passwords do not outlive it.
   const profileForm = useProfileForm({ user, onSubmit: saveProfile });
   const passwordForm = usePasswordForm({ onSubmit: changePassword });
+  const preferencesForm = usePreferencesForm({ onSaved: onClose });
 
   const footers: Readonly<Record<SettingsTabId, ReactNode>> = {
     profile: (
@@ -66,11 +64,13 @@ export function SettingsDialog({
       />
     ),
     preferences: (
-      <div className="flex justify-end">
-        <Button variant="secondary" onClick={onClose}>
-          Zamknij
-        </Button>
-      </div>
+      <SettingsFormFooter
+        formId={preferencesFormId}
+        submitLabel="Zapisz ustawienia"
+        isSubmitting={preferencesForm.isSubmitting}
+        canSubmit={preferencesForm.values !== undefined}
+        onCancel={onClose}
+      />
     ),
   };
 
@@ -79,7 +79,9 @@ export function SettingsDialog({
       <ProfileTab user={user} form={profileForm} formId={profileFormId} />
     ),
     security: <PasswordTab form={passwordForm} formId={passwordFormId} />,
-    preferences: <p className="text-sm text-muted">{COMING_SOON_MESSAGE}</p>,
+    preferences: (
+      <PreferencesTab form={preferencesForm} formId={preferencesFormId} />
+    ),
   };
 
   return (
@@ -105,8 +107,6 @@ export function SettingsDialog({
             id={getTabPanelId(idPrefix, tab.id)}
             aria-labelledby={getTabButtonId(idPrefix, tab.id)}
             hidden={tab.id !== activeTab}
-            tabIndex={PANELS_WITHOUT_FIELDS.includes(tab.id) ? 0 : undefined}
-            className={`rounded-lg ${FOCUS_RING}`}
           >
             {panels[tab.id]}
           </div>
