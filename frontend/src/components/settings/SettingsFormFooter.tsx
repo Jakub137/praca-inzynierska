@@ -20,7 +20,7 @@ export function SettingsFormFooter({
   onCancel,
 }: SettingsFormFooterProps) {
   return (
-    <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+    <div className="flex flex-col gap-3 sm:flex-row sm:justify-end">
       <Button variant="secondary" onClick={onCancel}>
         Anuluj
       </Button>

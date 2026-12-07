@@ -59,7 +59,7 @@ export function DeleteTransactionDialog({
   }
 
   const footer = (
-    <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+    <div className="flex flex-col gap-3 sm:flex-row sm:justify-end">
       <Button ref={cancelRef} variant="secondary" onClick={onClose}>
         Anuluj
       </Button>
