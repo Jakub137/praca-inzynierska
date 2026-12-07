@@ -11,8 +11,8 @@ const HOME_PATH = "/";
 const GUEST_ONLY_PATHS: readonly string[] = [LOGIN_PATH, REGISTER_PATH];
 
 // Deny by default: every route NOT listed here needs a session (exact match).
-// New public pages must be added here (T-094 landing, T-103 /forgot-password).
-const PUBLIC_PATHS: readonly string[] = [HOME_PATH, ...GUEST_ONLY_PATHS];
+// New public pages must be added here (T-103 /forgot-password).
+const PUBLIC_PATHS: readonly string[] = [...GUEST_ONLY_PATHS];
 
 // Fixed targets only (no ?next= parameter), so there is no open redirect.
 function redirectTo(path: string, request: NextRequest): NextResponse {
@@ -50,6 +50,10 @@ export function proxy(request: NextRequest): NextResponse {
   }
   if (!PUBLIC_PATHS.includes(pathname) && !hasSession) {
     return redirectToLogin(request, token !== undefined);
+  }
+  // "/" has no page of its own; guests were already sent to /login above.
+  if (pathname === HOME_PATH) {
+    return redirectTo(DASHBOARD_PATH, request);
   }
   return NextResponse.next();
 }

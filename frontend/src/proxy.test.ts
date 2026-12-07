@@ -99,9 +99,19 @@ describe("proxy: guest-only routes", () => {
   });
 });
 
-describe("proxy: public routes", () => {
-  it("does not touch / with or without a session", () => {
-    expectPass(proxy(request("/")));
-    expectPass(proxy(request("/", validToken())));
+describe("proxy: root route", () => {
+  it("redirects a guest from / to /login", () => {
+    expectRedirect(proxy(request("/")), "/login");
+  });
+
+  it("redirects a valid session from / to /dashboard", () => {
+    expectRedirect(proxy(request("/", validToken())), "/dashboard");
+  });
+
+  it("redirects an expired token from / to /login and clears the cookie", () => {
+    const response = proxy(request("/", expiredToken()));
+
+    expectRedirect(response, "/login");
+    expect(response.cookies.get(COOKIE_NAME)?.maxAge).toBe(0);
   });
 });
