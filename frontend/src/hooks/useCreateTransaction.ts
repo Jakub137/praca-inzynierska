@@ -8,7 +8,7 @@ export const TRANSACTION_SAVED_MESSAGE =
 
 type UseCreateTransactionOptions = {
   // Runs after the POST succeeded and before the toast: closes the dialog and reloads the list.
-  onCreated: () => void;
+  onCreated: (request: CreateTransactionRequest) => void;
 };
 
 // The returned function rejects when saving fails: the dialog shows the message.
@@ -25,7 +25,7 @@ export function useCreateTransaction({
       throw new Error("Missing session token");
     }
     await createTransaction(token, request);
-    onCreated();
+    onCreated(request);
     showToast(TRANSACTION_SAVED_MESSAGE);
   };
 }
