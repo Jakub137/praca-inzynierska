@@ -120,6 +120,23 @@ describe("AppShell", () => {
     expect(document.activeElement).toBe(button);
   });
 
+  it("leaves Escape to a modal dialog opened above the drawer", () => {
+    renderShell();
+    openDrawer();
+    const panel = drawer();
+    const settings = document.createElement("dialog");
+    settings.setAttribute("open", "");
+    document.body.append(settings);
+
+    try {
+      fireEvent.keyDown(document, { key: "Escape" });
+
+      expect(panel.hidden).toBe(false);
+    } finally {
+      settings.remove();
+    }
+  });
+
   it("closes on the close button and returns focus to the menu button", () => {
     renderShell();
     openDrawer();

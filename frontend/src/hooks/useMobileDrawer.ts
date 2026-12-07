@@ -16,9 +16,14 @@ export function useMobileDrawer() {
       return;
     }
     function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape") {
-        close();
+      // A modal <dialog> opened above the drawer (account settings) owns Escape.
+      if (
+        event.key !== "Escape" ||
+        document.querySelector("dialog[open]") !== null
+      ) {
+        return;
       }
+      close();
     }
     document.addEventListener("keydown", handleKeyDown);
     return () => document.removeEventListener("keydown", handleKeyDown);
