@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type MouseEvent, useEffect, useRef, useState } from "react";
+import { LimitWarningBanner } from "@/components/budgets/LimitWarningBanner";
 import { TransferIcon } from "@/components/icons/TransferIcon";
 import { DeleteTransactionDialog } from "@/components/transactions/DeleteTransactionDialog";
 import { TransactionDialog } from "@/components/transactions/TransactionDialog";
@@ -20,6 +21,7 @@ import { RetryError } from "@/components/ui/RetryError";
 import { useCreateTransaction } from "@/hooks/useCreateTransaction";
 import { useDeleteTransaction } from "@/hooks/useDeleteTransaction";
 import { useEditFocusRestore } from "@/hooks/useEditFocusRestore";
+import { useLimitWarning } from "@/hooks/useLimitWarning";
 import {
   type TransactionsState,
   useTransactions,
@@ -159,11 +161,14 @@ export function TransactionsView({
   const rowsOnPage = state.status === "ready" ? state.page.content.length : 0;
   // After a saved edit the list reloads: the focus goes back to the pencil of the same row.
   const requestEditFocus = useEditFocusRestore(state, addButtonRef);
+  const { warning, checkLimit, clearWarning } = useLimitWarning();
   // Order matters: close the dialog, reload the list (filters and page stay), then the hook shows the toast.
+  // The limit check runs on its own and never holds back the save.
   const submitTransaction = useCreateTransaction({
-    onCreated: () => {
+    onCreated: (request) => {
       setDraft(null);
       retry();
+      checkLimit(request);
     },
   });
 
@@ -206,6 +211,12 @@ export function TransactionsView({
     addButtonRef.current?.focus();
   }, [deleteTarget]);
 
+  // The close button disappears with the banner, so the focus moves to the add button first.
+  function dismissWarning() {
+    addButtonRef.current?.focus();
+    clearWarning();
+  }
+
   // The date is read here, not while rendering, so that a render stays pure.
   function openDialog(event: MouseEvent<HTMLButtonElement>) {
     openerRef.current = event.currentTarget;
@@ -232,6 +243,7 @@ export function TransactionsView({
           + Dodaj wydatek
         </Button>
       </div>
+      <LimitWarningBanner warning={warning} onDismiss={dismissWarning} />
       <TransactionsFilters filters={filters} monthOptions={monthOptions} />
       <TransactionsResults
         state={state}

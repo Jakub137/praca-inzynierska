@@ -11,11 +11,13 @@ import { TransactionsView } from "@/components/transactions/TransactionsView";
 import type { CategoriesState } from "@/hooks/useCategories";
 import type { CurrencyRatesState } from "@/hooks/useCurrencyRates";
 import type { UseTransactionsResult } from "@/hooks/useTransactions";
+import type { BudgetUsageParams } from "@/lib/api/budgets";
 import { ApiError } from "@/lib/api/errors";
 import {
   DEFAULT_TRANSACTION_FILTERS,
   type TransactionFilters,
 } from "@/lib/transactions/filters";
+import { NORMAL_USAGE, WARNING_USAGE } from "@/test-utils/budgets";
 import { TEST_CATEGORIES } from "@/test-utils/categories";
 import { TEST_RATES } from "@/test-utils/currencyRates";
 import { installDialogStub } from "@/test-utils/dialog";
@@ -27,6 +29,7 @@ import {
   TEST_TRANSACTIONS,
 } from "@/test-utils/transactions";
 import type {
+  BudgetUsageResponse,
   CreateTransactionRequest,
   TransactionResponse,
   UpdateTransactionRequest,
@@ -64,6 +67,21 @@ const replaceMock = vi.hoisted(() =>
   vi.fn<(href: string, options?: { scroll: boolean }) => void>(),
 );
 
+const getBudgetUsageMock = vi.hoisted(() =>
+  vi.fn<
+    (
+      token: string,
+      params?: BudgetUsageParams,
+    ) => Promise<readonly BudgetUsageResponse[]>
+  >(),
+);
+
+vi.mock("@/lib/api/budgets", () => ({
+  getBudgetUsage: getBudgetUsageMock,
+}));
+vi.mock("@/hooks/useAuth", () => ({
+  useAuth: () => ({ status: "authenticated" }),
+}));
 vi.mock("@/hooks/useTransactions", () => ({
   useTransactions: useTransactionsMock,
 }));
@@ -136,6 +154,8 @@ describe("TransactionsView", () => {
     showToastMock.mockReset();
     deleteTransactionMock.mockReset();
     replaceMock.mockReset();
+    getBudgetUsageMock.mockReset();
+    getBudgetUsageMock.mockResolvedValue([]);
     useCategoriesMock.mockReturnValue({
       status: "ready",
       categories: TEST_CATEGORIES,
@@ -698,6 +718,154 @@ describe("TransactionsView", () => {
           "≈ 431,00 PLN po kursie z dnia transakcji (4,3100); kurs się nie zmieni.",
         ),
       ).toBeTruthy();
+    });
+  });
+
+  describe("warning about the budget limit", () => {
+    const WARNING_85: BudgetUsageResponse = {
+      ...WARNING_USAGE,
+      spentAmount: 850,
+      percentage: 85,
+    };
+    const EXCEEDED_BY_84_20: BudgetUsageResponse = {
+      ...WARNING_USAGE,
+      limitAmount: 100,
+      spentAmount: 184.2,
+      percentage: 184.2,
+      status: "EXCEEDED",
+    };
+    const WARNING_MESSAGE = "Wykorzystano 85% limitu w kategorii Rozrywka";
+
+    function renderList() {
+      renderWithState({ status: "ready", page: makePage(TEST_TRANSACTIONS) });
+    }
+
+    function queryBanner() {
+      return screen.queryByRole("group", { name: "Ostrzeżenie o limicie" });
+    }
+
+    // Category "2" is Rozrywka (expense), "9" is Wynagrodzenie (income).
+    async function addTransaction(
+      categoryId = "2",
+      saveLabel = "Zapisz wydatek",
+    ) {
+      openAndFillDialog();
+      const dialog = screen.getByRole("dialog");
+      fillField(dialog, "Kategoria *", categoryId);
+      fillField(dialog, "Data transakcji *", "2026-10-05");
+      await act(async () => {
+        fireEvent.click(screen.getByRole("button", { name: saveLabel }));
+      });
+    }
+
+    beforeEach(() => {
+      createTransactionMock.mockResolvedValue(EXPENSE_PLN);
+    });
+
+    it("asks for the month of the transaction date and shows the WARNING notice", async () => {
+      getBudgetUsageMock.mockResolvedValue([WARNING_85]);
+      renderList();
+
+      await addTransaction();
+
+      expect(getBudgetUsageMock).toHaveBeenCalledWith("token", {
+        year: 2026,
+        month: 10,
+      });
+      expect(queryBanner()?.textContent).toBe(WARNING_MESSAGE);
+    });
+
+    it("shows how much an EXCEEDED limit was exceeded by", async () => {
+      getBudgetUsageMock.mockResolvedValue([EXCEEDED_BY_84_20]);
+      renderList();
+
+      await addTransaction();
+
+      expect(queryBanner()?.textContent).toBe(
+        "Przekroczono limit w kategorii Rozrywka o 84,20 zł",
+      );
+    });
+
+    it("shows no notice for a NORMAL limit", async () => {
+      getBudgetUsageMock.mockResolvedValue([
+        { ...NORMAL_USAGE, categoryId: 2 },
+      ]);
+      renderList();
+
+      await addTransaction();
+
+      expect(getBudgetUsageMock).toHaveBeenCalledTimes(1);
+      expect(queryBanner()).toBeNull();
+    });
+
+    it("does not check the limits after an income", async () => {
+      renderList();
+
+      await addTransaction("9", "Zapisz przychód");
+
+      expect(createTransactionMock).toHaveBeenCalledTimes(1);
+      expect(getBudgetUsageMock).not.toHaveBeenCalled();
+    });
+
+    it("keeps the transaction saved when the limit check fails", async () => {
+      getBudgetUsageMock.mockRejectedValue(new Error("500"));
+      renderList();
+
+      await addTransaction();
+
+      expect(screen.queryByRole("dialog")).toBeNull();
+      expect(showToastMock).toHaveBeenCalledWith(
+        "Transakcja została zapisana pomyślnie",
+      );
+      expect(queryBanner()).toBeNull();
+    });
+
+    it("closes the notice and moves the focus to the add button", async () => {
+      getBudgetUsageMock.mockResolvedValue([WARNING_85]);
+      renderList();
+      await addTransaction();
+
+      await act(async () => {
+        fireEvent.click(
+          screen.getByRole("button", { name: "Zamknij ostrzeżenie" }),
+        );
+      });
+
+      expect(queryBanner()).toBeNull();
+      expect(document.activeElement).toBe(
+        screen.getByRole("button", { name: "+ Dodaj wydatek" }),
+      );
+    });
+
+    it("removes the notice when the next expense is within the limit", async () => {
+      getBudgetUsageMock.mockResolvedValueOnce([WARNING_85]);
+      renderList();
+      await addTransaction();
+      expect(queryBanner()).not.toBeNull();
+
+      await addTransaction();
+
+      expect(queryBanner()).toBeNull();
+    });
+
+    it("ignores a late answer about an earlier expense", async () => {
+      let answerFirst: (
+        usage: readonly BudgetUsageResponse[],
+      ) => void = () => {};
+      getBudgetUsageMock.mockReturnValueOnce(
+        new Promise((resolve) => {
+          answerFirst = resolve;
+        }),
+      );
+      renderList();
+      await addTransaction();
+      await addTransaction();
+
+      await act(async () => {
+        answerFirst([WARNING_85]);
+      });
+
+      expect(queryBanner()).toBeNull();
     });
   });
 });

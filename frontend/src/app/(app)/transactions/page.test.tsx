@@ -37,6 +37,9 @@ vi.mock("@/hooks/useCurrencyRates", () => ({
 vi.mock("@/hooks/useToast", () => ({
   useToast: () => ({ showToast: vi.fn() }),
 }));
+vi.mock("@/hooks/useAuth", () => ({
+  useAuth: () => ({ status: "authenticated" }),
+}));
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
 }));
