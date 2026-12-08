@@ -8,6 +8,7 @@ import static org.mockito.BDDMockito.then;
 import static org.mockito.BDDMockito.willThrow;
 
 import java.math.BigDecimal;
+import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
@@ -21,10 +22,12 @@ import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 
 import pl.saldo.currency.domain.ExchangeRateUnavailableException;
 import pl.saldo.currency.domain.SupportedCurrency;
@@ -36,6 +39,8 @@ import pl.saldo.shared.security.SecurityConfiguration;
 import pl.saldo.shared.security.UserPrincipal;
 import pl.saldo.transaction.domain.AmountPlnLimitExceededException;
 import pl.saldo.transaction.domain.CategoryTypeMismatchException;
+import pl.saldo.transaction.domain.ImportRowError;
+import pl.saldo.transaction.domain.InvalidTransactionImportException;
 import pl.saldo.transaction.domain.TransactionType;
 import pl.saldo.transaction.usecase.CreateTransactionCommand;
 import pl.saldo.transaction.usecase.CreateTransactionUseCase;
@@ -43,6 +48,7 @@ import pl.saldo.transaction.usecase.DeleteTransactionUseCase;
 import pl.saldo.transaction.usecase.GetTransactionUseCase;
 import pl.saldo.transaction.usecase.GetTransactionsQuery;
 import pl.saldo.transaction.usecase.GetTransactionsUseCase;
+import pl.saldo.transaction.usecase.ImportTransactionsUseCase;
 import pl.saldo.transaction.usecase.UpdateTransactionCommand;
 import pl.saldo.transaction.usecase.UpdateTransactionUseCase;
 import pl.saldo.user.domain.UserEntity;
@@ -83,6 +89,9 @@ class TransactionControllerTest {
 
 	@MockitoBean
 	private DeleteTransactionUseCase deleteTransactionUseCase;
+
+	@MockitoBean
+	private ImportTransactionsUseCase importTransactionsUseCase;
 
 	@MockitoBean
 	private JwtService jwtService;
@@ -266,7 +275,7 @@ class TransactionControllerTest {
 				+ "&categoryId=5&type=EXPENSE&dateFrom=2026-11-01&dateTo=2026-11-30");
 
 		assertThat(result).hasStatus(HttpStatus.OK);
-				assertThat(result).bodyJson().extractingPath("$.content").asArray().isEmpty();
+		assertThat(result).bodyJson().extractingPath("$.content").asArray().isEmpty();
 		then(getTransactionsUseCase).should().execute(USER_ID, expected);
 	}
 
@@ -419,6 +428,84 @@ class TransactionControllerTest {
 
 		assertThat(result).hasStatus(HttpStatus.UNAUTHORIZED);
 		then(deleteTransactionUseCase).shouldHaveNoInteractions();
+	}
+
+	@Test
+	void shouldReturn201WithImportedCount() {
+		authenticate();
+		given(importTransactionsUseCase.execute(USER_ID, csvBytes())).willReturn(new ImportResultResponse(3));
+
+		MvcTestResult result = importCsv();
+
+		assertThat(result).hasStatus(HttpStatus.CREATED);
+		assertThat(result).bodyJson().extractingPath("$.importedCount").isEqualTo(3);
+	}
+
+	@Test
+	void shouldReturn400WithRowErrorsWhenFileIsInvalid() {
+		authenticate();
+		given(importTransactionsUseCase.execute(USER_ID, csvBytes())).willThrow(
+				new InvalidTransactionImportException(List.of(new ImportRowError(3, "date", "Zła data"))));
+
+		MvcTestResult result = importCsv();
+
+		assertThat(result).hasStatus(HttpStatus.BAD_REQUEST);
+		assertThat(result).bodyJson().extractingPath("$.title").isEqualTo("Błąd walidacji");
+		assertThat(result).bodyJson().extractingPath("$.rowErrors[0].row").isEqualTo(3);
+		assertThat(result).bodyJson().extractingPath("$.rowErrors[0].field").isEqualTo("date");
+		assertThat(result).bodyJson().extractingPath("$.rowErrors[0].message").isEqualTo("Zła data");
+	}
+
+	@Test
+	void shouldReturn413WithPolishDetailWhenUploadIsTooLarge() {
+		authenticate();
+		given(importTransactionsUseCase.execute(USER_ID, csvBytes()))
+				.willThrow(new MaxUploadSizeExceededException(1_048_576));
+
+		MvcTestResult result = importCsv();
+
+		assertThat(result).hasStatus(413);
+		assertThat(result).bodyJson().extractingPath("$.title").isEqualTo("Za duży plik");
+		assertThat(result).bodyJson().extractingPath("$.detail").isEqualTo("Plik jest za duży (maks. 1 MB)");
+	}
+
+	@Test
+	void shouldReturn400WhenFilePartIsMissing() {
+		authenticate();
+
+		MvcTestResult result = mvc.post().uri(TRANSACTIONS_URI + "/import")
+				.multipart()
+				.header(HttpHeaders.AUTHORIZATION, "Bearer " + TOKEN)
+				.exchange();
+
+		assertThat(result).hasStatus(HttpStatus.BAD_REQUEST);
+		then(importTransactionsUseCase).shouldHaveNoInteractions();
+	}
+
+	@Test
+	void shouldReturn415WhenImportBodyIsJson() {
+		authenticate();
+
+		MvcTestResult result = mvc.post().uri(TRANSACTIONS_URI + "/import")
+				.header(HttpHeaders.AUTHORIZATION, "Bearer " + TOKEN)
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("{}")
+				.exchange();
+
+		assertThat(result).hasStatus(HttpStatus.UNSUPPORTED_MEDIA_TYPE);
+		then(importTransactionsUseCase).shouldHaveNoInteractions();
+	}
+
+	private MvcTestResult importCsv() {
+		return mvc.post().uri(TRANSACTIONS_URI + "/import")
+				.multipart()
+				.file(new MockMultipartFile("file", "transakcje.csv", "text/csv", csvBytes()))
+				.header(HttpHeaders.AUTHORIZATION, "Bearer " + TOKEN)
+				.exchange();
+	}
+
+	private static byte[] csvBytes() {
+		return "Date;Type".getBytes(StandardCharsets.UTF_8);
 	}
 
 	private static CreateTransactionCommand createCommand() {
