@@ -14,6 +14,7 @@ import org.springframework.stereotype.Service;
 
 import pl.saldo.shared.config.BusinessTime;
 import pl.saldo.shared.mail.HtmlEmailSender;
+import pl.saldo.shared.text.MoneyTextFormat;
 import pl.saldo.transaction.infrastructure.CategoryExpenseTotal;
 import pl.saldo.transaction.infrastructure.TransactionRepository;
 import pl.saldo.user.domain.UserEntity;
@@ -92,12 +93,12 @@ public class SendWeeklyDigestUseCase {
 		List<DigestCategoryLine> topCategories = totals.stream()
 				.sorted(LARGEST_FIRST)
 				.limit(TOP_CATEGORIES)
-				.map(total -> new DigestCategoryLine(total.categoryName(), DigestTextFormat.money(total.total())))
+				.map(total -> new DigestCategoryLine(total.categoryName(), MoneyTextFormat.pln(total.total())))
 				.toList();
 		return Map.of(
 				"firstName", user.getFirstName(),
 				"period", DigestTextFormat.period(period),
-				"totalExpenses", DigestTextFormat.money(expenses),
+				"totalExpenses", MoneyTextFormat.pln(expenses),
 				"categories", topCategories);
 	}
 

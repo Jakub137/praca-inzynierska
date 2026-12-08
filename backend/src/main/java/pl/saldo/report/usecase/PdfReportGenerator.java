@@ -16,6 +16,8 @@ import org.openpdf.text.pdf.PdfPTable;
 import org.openpdf.text.pdf.PdfWriter;
 import org.springframework.stereotype.Service;
 
+import pl.saldo.shared.text.MoneyTextFormat;
+
 @Service
 public class PdfReportGenerator {
 
@@ -84,9 +86,9 @@ public class PdfReportGenerator {
 
 	private static PdfPTable summaryTable(MonthlyReportData data, Styles styles) throws DocumentException {
 		PdfPTable table = newTable(SUMMARY_WIDTHS);
-		addSummaryRow(table, "Przychody", ReportTextFormat.money(data.income()), styles);
-		addSummaryRow(table, "Wydatki", ReportTextFormat.money(data.expenses()), styles);
-		addSummaryRow(table, "Bilans", ReportTextFormat.money(data.balance()), styles);
+		addSummaryRow(table, "Przychody", MoneyTextFormat.pln(data.income()), styles);
+		addSummaryRow(table, "Wydatki", MoneyTextFormat.pln(data.expenses()), styles);
+		addSummaryRow(table, "Bilans", MoneyTextFormat.pln(data.balance()), styles);
 		addSummaryRow(table, "Stopa oszczędności", savingsRateText(data), styles);
 		return table;
 	}
@@ -109,7 +111,7 @@ public class PdfReportGenerator {
 		table.setHeaderRows(1);
 		for (MonthlyReportData.CategoryLine line : data.categories()) {
 			table.addCell(cell(line.name(), styles.body(), Element.ALIGN_LEFT));
-			table.addCell(cell(ReportTextFormat.money(line.amount()), styles.body(), Element.ALIGN_RIGHT));
+			table.addCell(cell(MoneyTextFormat.pln(line.amount()), styles.body(), Element.ALIGN_RIGHT));
 			table.addCell(cell(ReportTextFormat.percent(line.share()), styles.body(), Element.ALIGN_RIGHT));
 		}
 		return table;

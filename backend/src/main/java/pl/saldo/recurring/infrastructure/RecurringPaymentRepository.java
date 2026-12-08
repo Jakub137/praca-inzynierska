@@ -1,5 +1,6 @@
 package pl.saldo.recurring.infrastructure;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
@@ -14,5 +15,8 @@ public interface RecurringPaymentRepository extends JpaRepository<RecurringPayme
 	// Deterministic order: the nearest due date first, equal dates by creation order (id).
 	@EntityGraph(attributePaths = "category")
 	List<RecurringPaymentEntity> findAllByUserIdOrderByNextDueDateAscIdAsc(UUID userId);
+
+	// Overdue payments are included: there is no lower bound. Served by idx_recurring_payments_user_next_due_date.
+	List<RecurringPaymentEntity> findAllByUserIdAndNextDueDateLessThanEqual(UUID userId, LocalDate latestDueDate);
 
 }

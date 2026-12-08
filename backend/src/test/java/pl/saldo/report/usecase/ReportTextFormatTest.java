@@ -10,16 +10,6 @@ import org.junit.jupiter.api.Test;
 class ReportTextFormatTest {
 
 	@Test
-	void shouldFormatMoneyWithPolishSeparatorsAndNoBreakSpaces() {
-		assertThat(ReportTextFormat.money(new BigDecimal("1234.50"))).isEqualTo("1\u00A0234,50\u00A0zł");
-	}
-
-	@Test
-	void shouldFormatNegativeMoney() {
-		assertThat(ReportTextFormat.money(new BigDecimal("-100.00"))).isEqualTo("-100,00\u00A0zł");
-	}
-
-	@Test
 	void shouldFormatPercentWithComma() {
 		assertThat(ReportTextFormat.percent(new BigDecimal("70.00"))).isEqualTo("70,00%");
 	}
