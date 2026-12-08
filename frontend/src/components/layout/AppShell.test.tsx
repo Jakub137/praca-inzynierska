@@ -18,6 +18,13 @@ vi.mock("@/hooks/useCurrencyRates", () => ({
   useCurrencyRates: useCurrencyRatesMock,
 }));
 
+vi.mock("@/hooks/useNotifications", () => ({
+  useNotifications: () => ({
+    state: { status: "ready", notifications: [], today: "2026-12-08" },
+    refresh: vi.fn(),
+  }),
+}));
+
 vi.mock("next/link", async () => {
   const { createElement } = await import("react");
   return {
@@ -184,5 +191,15 @@ describe("AppShell", () => {
         Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
     expect(pill.closest(".ml-auto")).not.toBeNull();
+  });
+
+  it("renders the notifications bell in the header", () => {
+    renderShell();
+
+    expect(
+      within(screen.getByRole("banner")).getByRole("button", {
+        name: "Powiadomienia",
+      }),
+    ).toBeTruthy();
   });
 });

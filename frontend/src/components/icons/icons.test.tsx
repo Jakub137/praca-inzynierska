@@ -2,6 +2,7 @@ import { render } from "@testing-library/react";
 import { describe, expect, test } from "vitest";
 import { AlertCircleIcon } from "@/components/icons/AlertCircleIcon";
 import { BarChartIcon } from "@/components/icons/BarChartIcon";
+import { BellIcon } from "@/components/icons/BellIcon";
 import { CheckIcon } from "@/components/icons/CheckIcon";
 import { ChevronDownIcon } from "@/components/icons/ChevronDownIcon";
 import { CloseIcon } from "@/components/icons/CloseIcon";
@@ -23,6 +24,7 @@ import { WalletIcon } from "@/components/icons/WalletIcon";
 const icons = {
   AlertCircleIcon,
   BarChartIcon,
+  BellIcon,
   CheckIcon,
   ChevronDownIcon,
   CloseIcon,

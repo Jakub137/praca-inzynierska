@@ -1,6 +1,7 @@
 import type { RefObject } from "react";
 import { CurrencyPill } from "@/components/currency/CurrencyPill";
 import { MenuIcon } from "@/components/icons/MenuIcon";
+import { NotificationsBell } from "@/components/notifications/NotificationsBell";
 import { FOCUS_RING } from "@/lib/focusRing";
 
 type HeaderProps = {
@@ -17,7 +18,7 @@ export function Header({
   onMenuClick,
 }: HeaderProps) {
   return (
-    <header className="flex h-16 items-center gap-3 border-b border-line bg-card px-4 lg:px-8">
+    <header className="flex h-16 items-center gap-2 border-b border-line bg-card px-2 sm:gap-3 sm:px-4 lg:px-8">
       <button
         ref={menuButtonRef}
         type="button"
@@ -29,9 +30,12 @@ export function Header({
       >
         <MenuIcon className="size-6" />
       </button>
-      <span className="text-lg font-semibold text-ink lg:hidden">Saldo</span>
-      <div className="ml-auto">
+      <span className="text-lg font-semibold text-ink max-sm:hidden lg:hidden">
+        Saldo
+      </span>
+      <div className="ml-auto flex items-center gap-2">
         <CurrencyPill />
+        <NotificationsBell />
       </div>
     </header>
   );
