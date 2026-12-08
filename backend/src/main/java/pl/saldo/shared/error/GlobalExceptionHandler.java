@@ -34,6 +34,7 @@ import pl.saldo.recurring.domain.RecurringPaymentCategoryNotExpenseException;
 import pl.saldo.report.domain.InvalidReportQueryException;
 import pl.saldo.transaction.domain.AmountPlnLimitExceededException;
 import pl.saldo.transaction.domain.CategoryTypeMismatchException;
+import pl.saldo.transaction.domain.InvalidTransactionImportException;
 import pl.saldo.transaction.domain.InvalidTransactionQueryException;
 import pl.saldo.user.domain.InvalidPasswordChangeException;
 import pl.saldo.user.domain.UserAlreadyExistsException;
@@ -45,6 +46,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
 	private static final String TIMESTAMP_PROPERTY = "timestamp";
 	private static final String FIELD_ERRORS_PROPERTY = "fieldErrors";
+	private static final String ROW_ERRORS_PROPERTY = "rowErrors";
 
 	private final Clock clock;
 
@@ -113,6 +115,13 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 	@ExceptionHandler(AmountPlnLimitExceededException.class)
 	public ProblemDetail handleAmountPlnLimitExceeded() {
 		return problem(HttpStatus.BAD_REQUEST, ErrorMessages.AMOUNT_PLN_LIMIT_EXCEEDED);
+	}
+
+	@ExceptionHandler(InvalidTransactionImportException.class)
+	public ProblemDetail handleInvalidTransactionImport(InvalidTransactionImportException ex) {
+		ProblemDetail problem = problem(HttpStatus.BAD_REQUEST, ErrorMessages.TRANSACTION_IMPORT_INVALID);
+		problem.setProperty(ROW_ERRORS_PROPERTY, ex.getRowErrors());
+		return problem;
 	}
 
 	@ExceptionHandler(InvalidTransactionQueryException.class)

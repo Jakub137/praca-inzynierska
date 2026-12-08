@@ -48,6 +48,9 @@ public final class ErrorMessages {
 	public static final Text INVALID_QUERY = new Text(
 			"Błąd walidacji",
 			"Parametry zapytania są nieprawidłowe. Popraw zaznaczone parametry.");
+	public static final Text TRANSACTION_IMPORT_INVALID = new Text(
+			"Błąd walidacji",
+			"Plik CSV zawiera błędy. Nic nie zostało zaimportowane. Popraw wskazane wiersze i spróbuj ponownie.");
 
 	private static final Text BAD_REQUEST = new Text(
 			"Nieprawidłowe żądanie",
@@ -63,7 +66,11 @@ public final class ErrorMessages {
 			"Serwer zwraca odpowiedzi tylko w formacie JSON.");
 	private static final Text UNSUPPORTED_MEDIA_TYPE = new Text(
 			"Nieobsługiwany format danych",
-			"Serwer przyjmuje dane tylko w formacie JSON.");
+			"Ten adres nie obsługuje przesłanego formatu danych. Sprawdź nagłówek Content-Type.");
+	// Only the CSV import accepts files, so 413 always means the upload limit.
+	private static final Text CONTENT_TOO_LARGE = new Text(
+			"Za duży plik",
+			"Plik jest za duży (maks. 1 MB)");
 	private static final Text FALLBACK = new Text(
 			"Błąd żądania",
 			"Nie udało się przetworzyć żądania.");
@@ -79,6 +86,7 @@ public final class ErrorMessages {
 			case 404 -> NOT_FOUND;
 			case 405 -> METHOD_NOT_ALLOWED;
 			case 406 -> NOT_ACCEPTABLE;
+			case 413 -> CONTENT_TOO_LARGE;
 			case 415 -> UNSUPPORTED_MEDIA_TYPE;
 			case 500 -> INTERNAL;
 			default -> FALLBACK;

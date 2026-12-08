@@ -29,6 +29,15 @@ spring:
     error:
       include-message: never
       include-stacktrace: never
+  servlet:
+    multipart:
+      # CSV import: one file up to 1 MB. The request limit is higher because it also counts multipart boundaries.
+      max-file-size: 1MB
+      max-request-size: 2MB
+server:
+  tomcat:
+    # Tomcat reads and drops up to this much of a rejected upload, so the client gets 413 instead of a reset.
+    max-swallow-size: 10MB
 app:
   jwt:
     secret: ${JWT_SECRET:}
