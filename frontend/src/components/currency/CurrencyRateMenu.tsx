@@ -62,7 +62,7 @@ export function CurrencyRateMenu({ rates }: CurrencyRateMenuProps) {
       >
         <StatusDot tone={isFallback ? "fallback" : "live"} />
         <span className="whitespace-nowrap">
-          <span>NBP:</span>
+          <span className="max-sm:sr-only">NBP:</span>
           {` 1 ${selected.currency} ≈ ${formatRate(selected.rate, PILL_FRACTION_DIGITS)} PLN`}
         </span>
         <ChevronDownIcon

@@ -321,3 +321,19 @@ export type CategoryDistributionResponse = {
   // From the biggest amount; empty when the period has no expenses.
   readonly categories: readonly CategoryShareResponse[];
 };
+
+export type NotificationType =
+  "LIMIT_WARNING" | "LIMIT_EXCEEDED" | "PAYMENT_DUE";
+
+// One position of GET /api/v1/notifications (NotificationResponse).
+// The backend sorts the list by urgency and the view keeps that order.
+export type NotificationResponse = {
+  readonly type: NotificationType;
+  readonly title: string;
+  // Ready Polish text; amounts are already formatted by the backend.
+  readonly message: string;
+  // Category id for limit alerts, recurring payment id for PAYMENT_DUE.
+  readonly relatedId: number;
+  // Calendar date "RRRR-MM-DD": today for limit alerts, the due date for payments.
+  readonly date: string;
+};
