@@ -31,6 +31,8 @@ public class SecurityConfiguration {
 	private static final String[] PUBLIC_ENDPOINTS = {
 			"/api/v1/auth/register",
 			"/api/v1/auth/login",
+			"/api/v1/auth/password-reset/request",
+			"/api/v1/auth/password-reset/confirm",
 			"/api/v1/health",
 			"/swagger-ui.html",
 			"/swagger-ui/**",

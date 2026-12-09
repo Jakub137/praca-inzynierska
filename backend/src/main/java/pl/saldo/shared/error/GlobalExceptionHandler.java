@@ -23,6 +23,7 @@ import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExcep
 
 import jakarta.servlet.http.HttpServletRequest;
 import pl.saldo.analytics.domain.InvalidAnalyticsQueryException;
+import pl.saldo.auth.domain.InvalidPasswordResetTokenException;
 import pl.saldo.budget.domain.BudgetCategoryNotExpenseException;
 import pl.saldo.budget.domain.BudgetLimitConflictException;
 import pl.saldo.budget.domain.InvalidBudgetUsageQueryException;
@@ -170,6 +171,15 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 	// as an expired session.
 	@ExceptionHandler(InvalidPasswordChangeException.class)
 	public ProblemDetail handleInvalidPasswordChange(InvalidPasswordChangeException ex) {
+		ProblemDetail problem = problem(HttpStatus.BAD_REQUEST, ErrorMessages.VALIDATION);
+		problem.setProperty(FIELD_ERRORS_PROPERTY, ex.getFieldErrors());
+		return problem;
+	}
+
+	// 400, not 401: the endpoint is public, and the frontend treats every 401 outside login and registration as an
+	// expired session. Same body shape as InvalidPasswordChangeException.
+	@ExceptionHandler(InvalidPasswordResetTokenException.class)
+	public ProblemDetail handleInvalidPasswordResetToken(InvalidPasswordResetTokenException ex) {
 		ProblemDetail problem = problem(HttpStatus.BAD_REQUEST, ErrorMessages.VALIDATION);
 		problem.setProperty(FIELD_ERRORS_PROPERTY, ex.getFieldErrors());
 		return problem;

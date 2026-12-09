@@ -62,6 +62,12 @@ public class UserEntity {
 	@Column(name = "theme", nullable = false, length = 10)
 	private Theme theme;
 
+	@Column(name = "password_reset_token_hash", length = 64)
+	private String passwordResetTokenHash;
+
+	@Column(name = "password_reset_expires_at")
+	private Instant passwordResetExpiresAt;
+
 	@Column(name = "created_at", nullable = false, updatable = false)
 	private Instant createdAt;
 
@@ -100,6 +106,27 @@ public class UserEntity {
 	public void changePassword(String newPasswordHash, Instant now) {
 		this.passwordHash = newPasswordHash;
 		this.updatedAt = now;
+	}
+
+	// A new request replaces any earlier token, so only the newest link works.
+	public void startPasswordReset(String tokenHash, Instant expiresAt, Instant now) {
+		this.passwordResetTokenHash = tokenHash;
+		this.passwordResetExpiresAt = expiresAt;
+		this.updatedAt = now;
+	}
+
+	// Valid only while a token is stored, it is the given one and its expiry instant has not been reached.
+	public boolean hasValidPasswordResetToken(String tokenHash, Instant now) {
+		return passwordResetTokenHash != null
+				&& passwordResetTokenHash.equals(tokenHash)
+				&& now.isBefore(passwordResetExpiresAt);
+	}
+
+	// Single use: the new password hash is stored and the token is cleared in the same change.
+	public void completePasswordReset(String newPasswordHash, Instant now) {
+		changePassword(newPasswordHash, now);
+		this.passwordResetTokenHash = null;
+		this.passwordResetExpiresAt = null;
 	}
 
 	// The values arrive already validated by UpdatePreferencesCommand.

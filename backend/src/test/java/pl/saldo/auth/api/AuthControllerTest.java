@@ -24,12 +24,14 @@ import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
 
+import pl.saldo.auth.usecase.ConfirmPasswordResetUseCase;
 import pl.saldo.auth.usecase.GetCurrentUserUseCase;
 import pl.saldo.auth.usecase.LoginResult;
 import pl.saldo.auth.usecase.LoginUserCommand;
 import pl.saldo.auth.usecase.LoginUserUseCase;
 import pl.saldo.auth.usecase.RegisterUserCommand;
 import pl.saldo.auth.usecase.RegisterUserUseCase;
+import pl.saldo.auth.usecase.RequestPasswordResetUseCase;
 import pl.saldo.currency.domain.SupportedCurrency;
 import pl.saldo.shared.config.ClockConfiguration;
 import pl.saldo.shared.security.JwtService;
@@ -63,6 +65,12 @@ class AuthControllerTest {
 
 	@MockitoBean
 	private GetCurrentUserUseCase getCurrentUserUseCase;
+
+	@MockitoBean
+	private RequestPasswordResetUseCase requestPasswordResetUseCase;
+
+	@MockitoBean
+	private ConfirmPasswordResetUseCase confirmPasswordResetUseCase;
 
 	@MockitoBean
 	private JwtService jwtService;
