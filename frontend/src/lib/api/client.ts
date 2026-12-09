@@ -6,6 +6,8 @@ import type { ProblemDetail } from "@/types/api";
 export const REQUEST_TIMEOUT_MS = 5000;
 // A report is built or streamed by the server, so a download gets a longer limit than a JSON call.
 export const DOWNLOAD_TIMEOUT_MS = 60000;
+// The server fetches NBP rates one after another during a CSV import, so the answer can take long.
+export const IMPORT_TIMEOUT_MS = 60000;
 
 const HTTP_NO_CONTENT = 204;
 const HTTP_UNAUTHORIZED = 401;
@@ -36,7 +38,8 @@ function buildHeaders(options: TransportOptions): Record<string, string> {
   const headers: Record<string, string> = {
     Accept: options.accept ?? "application/json",
   };
-  if (options.body !== undefined) {
+  // For FormData the browser sets Content-Type itself, together with the multipart boundary.
+  if (options.body !== undefined && !(options.body instanceof FormData)) {
     headers["Content-Type"] = "application/json";
   }
   if (options.token) {
@@ -63,13 +66,19 @@ function isPublicAuthPath(path: string): boolean {
   return PUBLIC_AUTH_API_PATHS.some((publicPath) => publicPath === pathname);
 }
 
+function serializeBody(body: unknown): BodyInit | undefined {
+  if (body === undefined) {
+    return undefined;
+  }
+  return body instanceof FormData ? body : JSON.stringify(body);
+}
+
 async function send(url: string, options: TransportOptions): Promise<Response> {
   try {
     return await fetch(url, {
       method: options.method ?? "GET",
       headers: buildHeaders(options),
-      body:
-        options.body === undefined ? undefined : JSON.stringify(options.body),
+      body: serializeBody(options.body),
       signal: AbortSignal.timeout(options.timeoutMs ?? REQUEST_TIMEOUT_MS),
     });
   } catch (error) {
@@ -153,4 +162,33 @@ export async function apiDownload(
     blob: await readBlob(response),
     contentDisposition: response.headers.get("Content-Disposition"),
   };
+}
+
+async function readUploadResult<T>(response: Response): Promise<T> {
+  try {
+    return (await response.json()) as T;
+  } catch (error) {
+    throw toTransportError(error);
+  }
+}
+
+// Sends a file as multipart/form-data; same error rules as apiDownload.
+export async function apiUpload<T>(
+  path: string,
+  token: string,
+  formData: FormData,
+): Promise<T> {
+  const response = await send(`${getBaseUrl()}${path}`, {
+    method: "POST",
+    body: formData,
+    token,
+    timeoutMs: IMPORT_TIMEOUT_MS,
+  });
+  if (!response.ok) {
+    if (response.status === HTTP_UNAUTHORIZED) {
+      notifyUnauthorized();
+    }
+    throw new ApiError(response.status, await parseProblem(response));
+  }
+  return readUploadResult<T>(response);
 }
