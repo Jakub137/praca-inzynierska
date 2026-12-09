@@ -17,11 +17,15 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import pl.saldo.auth.usecase.ConfirmPasswordResetCommand;
+import pl.saldo.auth.usecase.ConfirmPasswordResetUseCase;
 import pl.saldo.auth.usecase.GetCurrentUserUseCase;
 import pl.saldo.auth.usecase.LoginUserCommand;
 import pl.saldo.auth.usecase.LoginUserUseCase;
 import pl.saldo.auth.usecase.RegisterUserCommand;
 import pl.saldo.auth.usecase.RegisterUserUseCase;
+import pl.saldo.auth.usecase.RequestPasswordResetCommand;
+import pl.saldo.auth.usecase.RequestPasswordResetUseCase;
 import pl.saldo.shared.security.UserPrincipal;
 import pl.saldo.user.api.UserResponse;
 
@@ -33,12 +37,17 @@ public class AuthController {
 	private final RegisterUserUseCase registerUserUseCase;
 	private final LoginUserUseCase loginUserUseCase;
 	private final GetCurrentUserUseCase getCurrentUserUseCase;
+	private final RequestPasswordResetUseCase requestPasswordResetUseCase;
+	private final ConfirmPasswordResetUseCase confirmPasswordResetUseCase;
 
 	public AuthController(RegisterUserUseCase registerUserUseCase, LoginUserUseCase loginUserUseCase,
-			GetCurrentUserUseCase getCurrentUserUseCase) {
+			GetCurrentUserUseCase getCurrentUserUseCase, RequestPasswordResetUseCase requestPasswordResetUseCase,
+			ConfirmPasswordResetUseCase confirmPasswordResetUseCase) {
 		this.registerUserUseCase = registerUserUseCase;
 		this.loginUserUseCase = loginUserUseCase;
 		this.getCurrentUserUseCase = getCurrentUserUseCase;
+		this.requestPasswordResetUseCase = requestPasswordResetUseCase;
+		this.confirmPasswordResetUseCase = confirmPasswordResetUseCase;
 	}
 
 	@PostMapping("/register")
@@ -115,6 +124,51 @@ public class AuthController {
 	})
 	public ResponseEntity<UserResponse> currentUser(@AuthenticationPrincipal UserPrincipal principal) {
 		return ResponseEntity.ok(getCurrentUserUseCase.execute(principal.id()));
+	}
+
+	@PostMapping("/password-reset/request")
+	@Operation(
+			summary = "Żądanie resetu hasła",
+			description = "Zawsze zwraca 202 z tym samym komunikatem, niezależnie od tego, czy konto istnieje. "
+					+ "Wyszukanie konta, zapis jednorazowego tokenu (ważny 30 minut) i wysyłka e-maila z linkiem "
+					+ "odbywają się w tle, po wysłaniu odpowiedzi. Ograniczenie: brak limitu liczby żądań dla jednego adresu.")
+	@ApiResponses({
+			@ApiResponse(
+					responseCode = "202",
+					description = "Żądanie przyjęte (identyczna odpowiedź dla istniejącego i nieistniejącego adresu)",
+					content = @Content(schema = @Schema(implementation = PasswordResetRequestResponse.class))),
+			@ApiResponse(
+					responseCode = "400",
+					description = "Pusty, zbyt długi lub niepoprawny adres e-mail. Lista błędów pól w polu fieldErrors.",
+					content = @Content(
+							mediaType = "application/problem+json",
+							schema = @Schema(implementation = ProblemDetail.class)))
+	})
+	public ResponseEntity<PasswordResetRequestResponse> requestPasswordReset(
+			@Valid @RequestBody RequestPasswordResetCommand command) {
+		requestPasswordResetUseCase.execute(command);
+		return ResponseEntity.status(HttpStatus.ACCEPTED).body(PasswordResetRequestResponse.accepted());
+	}
+
+	@PostMapping("/password-reset/confirm")
+	@Operation(
+			summary = "Ustawienie nowego hasła z tokenem z e-maila",
+			description = "Sprawdza token (jednorazowy, ważny 30 minut), ustawia nowe hasło zgodne z polityką haseł "
+					+ "i unieważnia token. Nie loguje użytkownika. Ograniczenie: reset hasła nie odcina sesji, która mogła "
+					+ "zostać przejęta; wydane wcześniej tokeny JWT działają do wygaśnięcia (do 24 godzin).")
+	@ApiResponses({
+			@ApiResponse(responseCode = "204", description = "Hasło zostało zmienione"),
+			@ApiResponse(
+					responseCode = "400",
+					description = "Token nieprawidłowy, wygasły lub już użyty (pole token w fieldErrors) albo nowe hasło "
+							+ "niezgodne z polityką (pole newPassword w fieldErrors).",
+					content = @Content(
+							mediaType = "application/problem+json",
+							schema = @Schema(implementation = ProblemDetail.class)))
+	})
+	public ResponseEntity<Void> confirmPasswordReset(@Valid @RequestBody ConfirmPasswordResetCommand command) {
+		confirmPasswordResetUseCase.execute(command);
+		return ResponseEntity.noContent().build();
 	}
 
 }

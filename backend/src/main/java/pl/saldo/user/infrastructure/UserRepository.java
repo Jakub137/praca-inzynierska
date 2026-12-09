@@ -23,6 +23,16 @@ public interface UserRepository extends JpaRepository<UserEntity, UUID> {
 	@Lock(LockModeType.PESSIMISTIC_WRITE)
 	Optional<UserEntity> findForUpdateById(UUID id);
 
+	// Same contract as findForUpdateById: the query that loads the row also locks it, so the state is current. A plain
+	// lookup first would leave a stale copy in the persistence context. Used when a reset is requested.
+	@Lock(LockModeType.PESSIMISTIC_WRITE)
+	Optional<UserEntity> findForUpdateByEmailIgnoreCase(String email);
+
+	// Locks the row of the token owner. When a concurrent confirmation commits first, the waiting query no longer
+	// matches the cleared hash and returns nothing, so a token cannot be used twice.
+	@Lock(LockModeType.PESSIMISTIC_WRITE)
+	Optional<UserEntity> findForUpdateByPasswordResetTokenHash(String tokenHash);
+
 	// Recipients of the weekly digest. The id order only makes every run deterministic.
 	List<UserEntity> findByWeeklyEmailDigestEnabledTrueOrderByIdAsc();
 
