@@ -6,6 +6,7 @@ import { type MouseEvent, useEffect, useRef, useState } from "react";
 import { LimitWarningBanner } from "@/components/budgets/LimitWarningBanner";
 import { TransferIcon } from "@/components/icons/TransferIcon";
 import { DeleteTransactionDialog } from "@/components/transactions/DeleteTransactionDialog";
+import { ImportTransactionsDialog } from "@/components/transactions/ImportTransactionsDialog";
 import { TransactionDialog } from "@/components/transactions/TransactionDialog";
 import type {
   TransactionDeleteHandler,
@@ -21,6 +22,7 @@ import { RetryError } from "@/components/ui/RetryError";
 import { useCreateTransaction } from "@/hooks/useCreateTransaction";
 import { useDeleteTransaction } from "@/hooks/useDeleteTransaction";
 import { useEditFocusRestore } from "@/hooks/useEditFocusRestore";
+import { useImportTransactions } from "@/hooks/useImportTransactions";
 import { useLimitWarning } from "@/hooks/useLimitWarning";
 import {
   type TransactionsState,
@@ -149,6 +151,8 @@ export function TransactionsView({
   const addButtonRef = useRef<HTMLButtonElement | null>(null);
   const deleteOpenerRef = useRef<HTMLElement | null>(null);
   const editOpenerRef = useRef<HTMLElement | null>(null);
+  const importButtonRef = useRef<HTMLButtonElement | null>(null);
+  const [isImportOpen, setIsImportOpen] = useState(false);
   // Set after a successful deletion: the trash button is gone, so the focus goes to the add button.
   const focusAddButtonRef = useRef(false);
   const [draft, setDraft] = useState<TransactionFormValues | null>(null);
@@ -201,6 +205,14 @@ export function TransactionsView({
     },
   });
 
+  const importFile = useImportTransactions({
+    onImported: () => {
+      setIsImportOpen(false);
+      retry();
+    },
+    onTimeout: retry,
+  });
+
   // Runs after the cleanup of the closing dialog, which returns the focus to the removed trash button,
   // so this focus wins. After Anuluj, Esc or the close button the flag is false and the dialog's own return stays.
   useEffect(() => {
@@ -238,7 +250,14 @@ export function TransactionsView({
   }
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex justify-end">
+      <div className="flex flex-wrap justify-end gap-3">
+        <Button
+          ref={importButtonRef}
+          variant="secondary"
+          onClick={() => setIsImportOpen(true)}
+        >
+          Importuj CSV
+        </Button>
         <Button ref={addButtonRef} onClick={openDialog}>
           + Dodaj wydatek
         </Button>
@@ -278,6 +297,13 @@ export function TransactionsView({
           returnFocusRef={deleteOpenerRef}
           onClose={() => setDeleteTarget(null)}
           onConfirm={() => deleteTransaction(deleteTarget.id)}
+        />
+      )}
+      {isImportOpen && (
+        <ImportTransactionsDialog
+          returnFocusRef={importButtonRef}
+          onClose={() => setIsImportOpen(false)}
+          onImport={importFile}
         />
       )}
     </div>

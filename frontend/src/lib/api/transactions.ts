@@ -1,6 +1,7 @@
-import { apiRequest } from "@/lib/api/client";
+import { apiRequest, apiUpload } from "@/lib/api/client";
 import type {
   CreateTransactionRequest,
+  ImportResultResponse,
   PageResponse,
   TransactionResponse,
   TransactionType,
@@ -79,4 +80,18 @@ export function deleteTransaction(token: string, id: string): Promise<void> {
     method: "DELETE",
     token,
   });
+}
+
+// The part must be called "file". 201 tells how many rows were saved; one bad row saves nothing.
+export function importTransactions(
+  token: string,
+  file: File,
+): Promise<ImportResultResponse> {
+  const formData = new FormData();
+  formData.append("file", file);
+  return apiUpload<ImportResultResponse>(
+    "/transactions/import",
+    token,
+    formData,
+  );
 }

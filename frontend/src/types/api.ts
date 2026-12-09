@@ -3,6 +3,17 @@ export type FieldError = {
   readonly message: string;
 };
 
+// row is the number shown by a spreadsheet: the header is row 1.
+export type ImportRowError = {
+  readonly row: number;
+  readonly field: string;
+  readonly message: string;
+};
+
+export type ImportResultResponse = {
+  readonly importedCount: number;
+};
+
 export type ProblemDetail = {
   readonly type?: string;
   readonly title?: string;
@@ -11,6 +22,8 @@ export type ProblemDetail = {
   readonly instance?: string;
   readonly timestamp?: string;
   readonly fieldErrors?: readonly FieldError[];
+  // Only the CSV import sends it.
+  readonly rowErrors?: readonly ImportRowError[];
 };
 
 export type HealthResponse = {

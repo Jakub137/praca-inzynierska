@@ -12,11 +12,12 @@ import type { CategoriesState } from "@/hooks/useCategories";
 import type { CurrencyRatesState } from "@/hooks/useCurrencyRates";
 import type { UseTransactionsResult } from "@/hooks/useTransactions";
 import type { BudgetUsageParams } from "@/lib/api/budgets";
-import { ApiError } from "@/lib/api/errors";
+import { ApiError, RequestTimeoutError } from "@/lib/api/errors";
 import {
   DEFAULT_TRANSACTION_FILTERS,
   type TransactionFilters,
 } from "@/lib/transactions/filters";
+import { IMPORT_TIMEOUT_MESSAGE } from "@/lib/transactions/importMessages";
 import { NORMAL_USAGE, WARNING_USAGE } from "@/test-utils/budgets";
 import { TEST_CATEGORIES } from "@/test-utils/categories";
 import { TEST_RATES } from "@/test-utils/currencyRates";
@@ -31,6 +32,7 @@ import {
 import type {
   BudgetUsageResponse,
   CreateTransactionRequest,
+  ImportResultResponse,
   TransactionResponse,
   UpdateTransactionRequest,
 } from "@/types/api";
@@ -58,6 +60,9 @@ const updateTransactionMock = vi.hoisted(() =>
       request: UpdateTransactionRequest,
     ) => Promise<TransactionResponse>
   >(),
+);
+const importTransactionsMock = vi.hoisted(() =>
+  vi.fn<(token: string, file: File) => Promise<ImportResultResponse>>(),
 );
 const showToastMock = vi.hoisted(() => vi.fn<(message: string) => void>());
 const deleteTransactionMock = vi.hoisted(() =>
@@ -98,6 +103,7 @@ vi.mock("@/lib/api/transactions", () => ({
   createTransaction: createTransactionMock,
   updateTransaction: updateTransactionMock,
   deleteTransaction: deleteTransactionMock,
+  importTransactions: importTransactionsMock,
 }));
 vi.mock("@/lib/auth/session", () => ({
   readSessionToken: () => "token",
@@ -153,6 +159,7 @@ describe("TransactionsView", () => {
     updateTransactionMock.mockReset();
     showToastMock.mockReset();
     deleteTransactionMock.mockReset();
+    importTransactionsMock.mockReset();
     replaceMock.mockReset();
     getBudgetUsageMock.mockReset();
     getBudgetUsageMock.mockResolvedValue([]);
@@ -193,7 +200,7 @@ describe("TransactionsView", () => {
     expect(screen.getByLabelText("Okres")).toBeTruthy();
   });
 
-  it("renders the empty state with the add button as its only button", () => {
+  it("renders the empty state with only the two action buttons", () => {
     renderWithState({ status: "ready", page: makePage([]) });
 
     expect(
@@ -202,7 +209,7 @@ describe("TransactionsView", () => {
     expect(screen.queryByRole("table")).toBeNull();
     expect(
       screen.getAllByRole("button").map((button) => button.textContent),
-    ).toEqual(["+ Dodaj wydatek"]);
+    ).toEqual(["Importuj CSV", "+ Dodaj wydatek"]);
   });
 
   it("renders the plain empty state for an empty account even on a later page", () => {
@@ -372,6 +379,62 @@ describe("TransactionsView", () => {
     expect(createTransactionMock).not.toHaveBeenCalled();
     expect(retryMock).not.toHaveBeenCalled();
     expect(screen.getByRole("dialog")).toBeTruthy();
+  });
+
+  describe("importing a CSV file", () => {
+    function openImportDialog(): HTMLElement {
+      renderWithState({ status: "ready", page: makePage(TEST_TRANSACTIONS) });
+      const opener = screen.getByRole("button", { name: "Importuj CSV" });
+      fireEvent.click(opener);
+      return opener;
+    }
+
+    async function importFile() {
+      fireEvent.change(screen.getByLabelText("Plik CSV"), {
+        target: { files: [new File(["a"], "dane.csv")] },
+      });
+      await act(async () => {
+        fireEvent.click(screen.getByRole("button", { name: "Importuj" }));
+      });
+    }
+
+    it("opens the dialog and returns the focus to the button on Anuluj", () => {
+      const opener = openImportDialog();
+      expect(
+        screen.getByRole("dialog", { name: "Importuj transakcje z CSV" }),
+      ).toBeTruthy();
+
+      fireEvent.click(screen.getByRole("button", { name: "Anuluj" }));
+
+      expect(screen.queryByRole("dialog")).toBeNull();
+      expect(document.activeElement).toBe(opener);
+      expect(importTransactionsMock).not.toHaveBeenCalled();
+    });
+
+    it("closes the dialog, reloads the list and shows the toast after the import", async () => {
+      importTransactionsMock.mockResolvedValue({ importedCount: 5 });
+      const opener = openImportDialog();
+
+      await importFile();
+
+      expect(screen.queryByRole("dialog")).toBeNull();
+      expect(retryMock).toHaveBeenCalledTimes(1);
+      expect(showToastMock).toHaveBeenCalledWith("Zaimportowano 5 transakcji");
+      expect(document.activeElement).toBe(opener);
+    });
+
+    it("reloads the list but keeps the dialog open after a timeout", async () => {
+      importTransactionsMock.mockRejectedValue(new RequestTimeoutError());
+      openImportDialog();
+
+      await importFile();
+
+      expect(screen.getByRole("alert").textContent).toBe(
+        IMPORT_TIMEOUT_MESSAGE,
+      );
+      expect(retryMock).toHaveBeenCalledTimes(1);
+      expect(showToastMock).not.toHaveBeenCalled();
+    });
   });
 
   describe("deleting a transaction", () => {
