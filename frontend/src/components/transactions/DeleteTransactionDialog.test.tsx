@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { DeleteTransactionDialog } from "@/components/transactions/DeleteTransactionDialog";
 import { ApiError } from "@/lib/api/errors";
+import { expectNoAxeViolations } from "@/test-utils/axe";
 import { installDialogStub } from "@/test-utils/dialog";
 import { EXPENSE_EUR, EXPENSE_PLN } from "@/test-utils/transactions";
 import type { TransactionResponse } from "@/types/api";
@@ -32,6 +33,12 @@ async function clickDelete() {
 }
 
 describe("DeleteTransactionDialog", () => {
+  it("has no axe violations", async () => {
+    renderDialog();
+
+    await expectNoAxeViolations();
+  });
+
   beforeAll(installDialogStub);
 
   it("asks the question and describes the transaction", () => {

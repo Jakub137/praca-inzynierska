@@ -7,6 +7,7 @@ import {
   NetworkError,
   SERVER_ERROR_MESSAGE,
 } from "@/lib/api/errors";
+import { expectNoAxeViolations } from "@/test-utils/axe";
 
 const { pushMock, registerUserMock } = vi.hoisted(() => ({
   pushMock: vi.fn(),
@@ -40,6 +41,14 @@ function clickSubmit() {
 }
 
 describe("RegisterForm", () => {
+  it("has no axe violations, also with field errors", async () => {
+    await expectNoAxeViolations();
+
+    clickSubmit();
+
+    await expectNoAxeViolations();
+  });
+
   beforeEach(() => {
     registerUserMock.mockReset();
     pushMock.mockReset();

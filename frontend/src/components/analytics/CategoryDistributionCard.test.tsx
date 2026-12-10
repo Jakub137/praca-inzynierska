@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CategoryDistributionCard } from "@/components/analytics/CategoryDistributionCard";
 import type { UseCategoryDistributionResult } from "@/hooks/useCategoryDistribution";
+import { expectNoAxeViolations } from "@/test-utils/axe";
 import {
   EMPTY_DISTRIBUTION,
   TEST_DISTRIBUTION,
@@ -24,6 +25,12 @@ function renderCard(state: UseCategoryDistributionResult["state"]) {
 }
 
 describe("CategoryDistributionCard", () => {
+  it("has no axe violations with the chart, legend and table", async () => {
+    renderCard({ status: "ready", distribution: TEST_DISTRIBUTION });
+
+    await expectNoAxeViolations();
+  });
+
   beforeEach(() => {
     vi.resetAllMocks();
     stubChartEnvironment();

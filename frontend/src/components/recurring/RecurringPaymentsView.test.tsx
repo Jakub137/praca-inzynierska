@@ -16,6 +16,7 @@ import type {
   UseRecurringPaymentsResult,
 } from "@/hooks/useRecurringPayments";
 import { ApiError } from "@/lib/api/errors";
+import { expectNoAxeViolations } from "@/test-utils/axe";
 import { TEST_CATEGORIES } from "@/test-utils/categories";
 import { installDialogStub } from "@/test-utils/dialog";
 import {
@@ -90,6 +91,12 @@ const EMPTY: RecurringPaymentsState = {
 };
 
 describe("RecurringPaymentsView", () => {
+  it("has no axe violations", async () => {
+    renderView(READY);
+
+    await expectNoAxeViolations();
+  });
+
   beforeEach(() => {
     useRecurringPaymentsMock.mockReset();
   });

@@ -7,6 +7,7 @@ import {
   NetworkError,
   SERVER_ERROR_MESSAGE,
 } from "@/lib/api/errors";
+import { expectNoAxeViolations } from "@/test-utils/axe";
 import type { AuthResponse } from "@/types/api";
 
 const { pushMock, loginUserMock, startSessionMock } = vi.hoisted(() => ({
@@ -61,6 +62,15 @@ function spyOnConsole() {
 }
 
 describe("LoginForm", () => {
+  it("has no axe violations, also with the success banner and field errors", async () => {
+    renderForm(true);
+    await expectNoAxeViolations();
+
+    clickSubmit();
+
+    await expectNoAxeViolations();
+  });
+
   beforeEach(() => {
     loginUserMock.mockReset();
     startSessionMock.mockReset();

@@ -25,6 +25,7 @@ import {
   PreferencesContext,
   type PreferencesContextValue,
 } from "@/lib/preferences/preferencesContext";
+import { expectNoAxeViolations } from "@/test-utils/axe";
 import { TEST_BUDGET_USAGE } from "@/test-utils/budgets";
 import { TEST_SUMMARY } from "@/test-utils/dashboard";
 import { TEST_INSIGHT_MESSAGE } from "@/test-utils/dashboardInsight";
@@ -134,6 +135,12 @@ const INSIGHT_READY: DashboardInsightState = {
 };
 
 describe("DashboardView", () => {
+  it("has no axe violations with the AI insight banner", async () => {
+    renderView({ insight: INSIGHT_READY });
+
+    await expectNoAxeViolations();
+  });
+
   beforeEach(() => {
     vi.resetAllMocks();
   });

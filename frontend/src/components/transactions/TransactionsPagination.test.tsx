@@ -58,22 +58,24 @@ describe("TransactionsPagination", () => {
     ).toBe("/transactions?page=9");
   });
 
-  it("shows Poprzednia as a plain label on the first page", () => {
+  it("shows Poprzednia as an unavailable link on the first page", () => {
     renderPage(0);
 
-    expect(screen.getByText("Poprzednia")).toBeTruthy();
-    expect(screen.queryByRole("link", { name: "Poprzednia" })).toBeNull();
+    const previous = screen.getByRole("link", { name: "Poprzednia" });
+    expect(previous.getAttribute("aria-disabled")).toBe("true");
+    expect(previous.hasAttribute("href")).toBe(false);
     expect(
       screen.getByRole("link", { name: "Następna" }).getAttribute("href"),
     ).toBe("/transactions?page=2");
   });
 
-  it("shows Następna as a plain label on the last page", () => {
+  it("shows Następna as an unavailable link on the last page", () => {
     renderPage(8);
 
     expect(screen.getByText("Pokazano 121–128 z 128 transakcji")).toBeTruthy();
-    expect(screen.getByText("Następna")).toBeTruthy();
-    expect(screen.queryByRole("link", { name: "Następna" })).toBeNull();
+    const next = screen.getByRole("link", { name: "Następna" });
+    expect(next.getAttribute("aria-disabled")).toBe("true");
+    expect(next.hasAttribute("href")).toBe(false);
     expect(
       screen.getByRole("link", { name: "Poprzednia" }).getAttribute("href"),
     ).toBe("/transactions?page=8");

@@ -15,6 +15,7 @@ import type {
   UseSavingsGoalsResult,
 } from "@/hooks/useSavingsGoals";
 import { ApiError } from "@/lib/api/errors";
+import { expectNoAxeViolations } from "@/test-utils/axe";
 import { installDialogStub } from "@/test-utils/dialog";
 import {
   ACTIVE_GOAL,
@@ -90,6 +91,12 @@ const EMPTY: SavingsGoalsState = {
 };
 
 describe("GoalsView", () => {
+  it("has no axe violations", async () => {
+    renderView(READY);
+
+    await expectNoAxeViolations();
+  });
+
   beforeEach(() => {
     useSavingsGoalsMock.mockReset();
   });

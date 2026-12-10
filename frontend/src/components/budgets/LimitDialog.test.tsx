@@ -8,6 +8,7 @@ import {
   NetworkError,
 } from "@/lib/api/errors";
 import { LIMIT_THRESHOLD_HINT } from "@/lib/budgets/limitForm";
+import { expectNoAxeViolations } from "@/test-utils/axe";
 import { NORMAL_USAGE } from "@/test-utils/budgets";
 import { TEST_CATEGORIES } from "@/test-utils/categories";
 import { installDialogStub } from "@/test-utils/dialog";
@@ -92,6 +93,18 @@ function valueOf(label: string): string {
 }
 
 describe("LimitDialog", () => {
+  it("has no axe violations in the create dialog", async () => {
+    renderCreate();
+
+    await expectNoAxeViolations();
+  });
+
+  it("has no axe violations in the edit dialog", async () => {
+    renderEdit();
+
+    await expectNoAxeViolations();
+  });
+
   beforeAll(installDialogStub);
 
   beforeEach(() => {

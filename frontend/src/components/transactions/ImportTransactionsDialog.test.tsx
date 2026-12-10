@@ -13,6 +13,7 @@ import { useImportTransactions } from "@/hooks/useImportTransactions";
 import { FILE_TOO_LARGE_MESSAGE } from "@/lib/transactions/importFile";
 import { IMPORT_TIMEOUT_MESSAGE } from "@/lib/transactions/importMessages";
 import { IMPORT_TEMPLATE_FILE_NAME } from "@/lib/transactions/importTemplate";
+import { expectNoAxeViolations } from "@/test-utils/axe";
 import { installDialogStub } from "@/test-utils/dialog";
 import type { ImportRowError } from "@/types/api";
 
@@ -84,6 +85,12 @@ function errorItems(): (string | null)[] {
 }
 
 describe("ImportTransactionsDialog", () => {
+  it("has no axe violations", async () => {
+    render(<Harness />);
+
+    await expectNoAxeViolations();
+  });
+
   beforeAll(installDialogStub);
 
   beforeEach(() => {

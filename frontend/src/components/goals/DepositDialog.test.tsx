@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { DepositDialog } from "@/components/goals/DepositDialog";
 import { ApiError } from "@/lib/api/errors";
+import { expectNoAxeViolations } from "@/test-utils/axe";
 import { installDialogStub } from "@/test-utils/dialog";
 import { ACTIVE_GOAL, COMPLETED_GOAL } from "@/test-utils/goals";
 import type { DepositToGoalRequest, SavingsGoalResponse } from "@/types/api";
@@ -36,6 +37,12 @@ async function deposit() {
 }
 
 describe("DepositDialog", () => {
+  it("has no axe violations", async () => {
+    renderDialog();
+
+    await expectNoAxeViolations();
+  });
+
   beforeAll(installDialogStub);
 
   it("names the goal in the title, shows the progress and focuses the amount", () => {

@@ -21,13 +21,19 @@ type TransactionsPaginationProps = {
 
 type StepLinkProps = {
   label: string;
-  // Null when there is no such page: a plain grey label instead of a link.
+  // Null when there is no such page: the step stays in place as an unavailable link.
   href: string | null;
 };
 
 function StepLink({ label, href }: StepLinkProps) {
   if (href === null) {
-    return <span className={UNAVAILABLE}>{label}</span>;
+    // aria-disabled makes it an inactive control (WCAG 1.4.3 exempts its grey text);
+    // without href it is not focusable, as a disabled button is not.
+    return (
+      <span role="link" aria-disabled="true" className={UNAVAILABLE}>
+        {label}
+      </span>
+    );
   }
   return (
     <Link href={href} className={LINK}>

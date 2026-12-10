@@ -8,6 +8,7 @@ import {
   type PreferencesContextValue,
 } from "@/lib/preferences/preferencesContext";
 import { makeAuthValue, TEST_USER } from "@/test-utils/authContextValue";
+import { expectNoAxeViolations } from "@/test-utils/axe";
 import { installDialogStub } from "@/test-utils/dialog";
 import {
   makePreferencesValue,
@@ -56,6 +57,12 @@ async function save() {
 }
 
 describe("SettingsDialog Preferences tab", () => {
+  it("has no axe violations", async () => {
+    renderDialog();
+
+    await expectNoAxeViolations();
+  });
+
   beforeAll(installDialogStub);
 
   beforeEach(() => {

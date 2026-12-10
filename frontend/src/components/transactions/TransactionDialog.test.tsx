@@ -16,6 +16,7 @@ import {
   toFormValues,
   type TransactionFormValues,
 } from "@/lib/transactions/transactionForm";
+import { expectNoAxeViolations } from "@/test-utils/axe";
 import { TEST_CATEGORIES } from "@/test-utils/categories";
 import { TEST_RATES } from "@/test-utils/currencyRates";
 import { installDialogStub } from "@/test-utils/dialog";
@@ -82,6 +83,15 @@ function valueOf(label: string): string {
 }
 
 describe("TransactionDialog", () => {
+  it("has no axe violations, also with field errors", async () => {
+    renderDialog();
+    await expectNoAxeViolations();
+
+    clickSave();
+
+    await expectNoAxeViolations();
+  });
+
   beforeAll(installDialogStub);
 
   beforeEach(() => {

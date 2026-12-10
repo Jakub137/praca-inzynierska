@@ -8,6 +8,7 @@ import type {
 import type { CategoriesState } from "@/hooks/useCategories";
 import type { SetBudgetLimitResult } from "@/lib/api/budgets";
 import { ApiError } from "@/lib/api/errors";
+import { expectNoAxeViolations } from "@/test-utils/axe";
 import { NORMAL_USAGE, TEST_BUDGET_USAGE } from "@/test-utils/budgets";
 import { TEST_CATEGORIES } from "@/test-utils/categories";
 import { installDialogStub } from "@/test-utils/dialog";
@@ -82,6 +83,12 @@ function renderView(
 const READY: BudgetUsageState = { status: "ready", usage: TEST_BUDGET_USAGE };
 
 describe("BudgetsView", () => {
+  it("has no axe violations", async () => {
+    renderView(READY);
+
+    await expectNoAxeViolations();
+  });
+
   beforeEach(() => {
     useBudgetUsageMock.mockReset();
     pushMock.mockReset();

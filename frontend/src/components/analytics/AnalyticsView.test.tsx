@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { AnalyticsView } from "@/components/analytics/AnalyticsView";
 import type { AnalyticsMonths } from "@/lib/analytics/period";
 import { buildMonthOptions } from "@/lib/transactions/months";
+import { expectNoAxeViolations } from "@/test-utils/axe";
 
 const pushMock = vi.hoisted(() => vi.fn());
 const useMonthlyBalanceMock = vi.hoisted(() => vi.fn());
@@ -47,6 +48,12 @@ function renderView(months: AnalyticsMonths = 6) {
 }
 
 describe("AnalyticsView period filter", () => {
+  it("has no axe violations", async () => {
+    renderView();
+
+    await expectNoAxeViolations();
+  });
+
   beforeEach(() => {
     pushMock.mockReset();
   });

@@ -5,6 +5,7 @@ import { AppShell } from "@/components/layout/AppShell";
 import type { CurrencyRatesState } from "@/hooks/useCurrencyRates";
 import { AuthContext } from "@/lib/auth/authContext";
 import { makeAuthValue } from "@/test-utils/authContextValue";
+import { expectNoAxeViolations } from "@/test-utils/axe";
 import { TEST_RATES } from "@/test-utils/currencyRates";
 
 const usePathnameMock = vi.hoisted(() => vi.fn<() => string>());
@@ -65,6 +66,15 @@ function openDrawer() {
 }
 
 describe("AppShell", () => {
+  it("has no axe violations with the drawer closed and open", async () => {
+    renderShell();
+    await expectNoAxeViolations();
+
+    openDrawer();
+
+    await expectNoAxeViolations();
+  });
+
   it("renders the page inside a single main landmark with a skip link", () => {
     renderShell();
 
