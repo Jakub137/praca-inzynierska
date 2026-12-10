@@ -36,7 +36,7 @@ export function LimitWarningBanner({
             type="button"
             onClick={onDismiss}
             aria-label="Zamknij ostrzeżenie"
-            className={`flex size-11 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-slate-100 hover:text-ink ${FOCUS_RING}`}
+            className={`flex size-11 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-subtle hover:text-ink ${FOCUS_RING}`}
           >
             <CloseIcon className="size-5" />
           </button>

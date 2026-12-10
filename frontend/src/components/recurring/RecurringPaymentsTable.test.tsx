@@ -88,7 +88,7 @@ describe("RecurringPaymentsTable", () => {
 
     const pill = within(rowOf("Netflix")).getByText("Rozrywka");
     expect(pill.className).toContain("rounded-full");
-    expect(pill.className).toContain("bg-slate-100");
+    expect(pill.className).toContain("bg-subtle");
   });
 
   it.each([

@@ -96,6 +96,6 @@ describe("ProgressBar", () => {
   it("keeps the neutral track behind the fill", () => {
     const { bar } = renderBar({ value: 50, max: 100 });
 
-    expect(bar.className).toContain("bg-line");
+    expect(bar.className).toContain("bg-track");
   });
 });

@@ -41,7 +41,7 @@ export function Toast({ message, onDismiss }: ToastProps) {
         type="button"
         onClick={onDismiss}
         aria-label="Zamknij powiadomienie"
-        className={`flex size-8 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-slate-100 hover:text-ink ${FOCUS_RING}`}
+        className={`flex size-8 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-subtle hover:text-ink ${FOCUS_RING}`}
       >
         <CloseIcon className="size-5" />
       </button>

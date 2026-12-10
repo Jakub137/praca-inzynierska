@@ -12,15 +12,15 @@ export function MetricCardSkeleton({ label }: MetricCardSkeletonProps) {
       <span className="sr-only">{`Ładowanie: ${label}`}</span>
       <div
         aria-hidden="true"
-        className="h-4 w-1/2 animate-pulse rounded bg-slate-200 motion-reduce:animate-none"
+        className="h-4 w-1/2 animate-pulse rounded bg-line motion-reduce:animate-none"
       />
       <div
         aria-hidden="true"
-        className="h-8 w-2/3 animate-pulse rounded bg-slate-200 motion-reduce:animate-none"
+        className="h-8 w-2/3 animate-pulse rounded bg-line motion-reduce:animate-none"
       />
       <div
         aria-hidden="true"
-        className="h-4 w-1/3 animate-pulse rounded bg-slate-200 motion-reduce:animate-none"
+        className="h-4 w-1/3 animate-pulse rounded bg-line motion-reduce:animate-none"
       />
     </div>
   );

@@ -4,7 +4,7 @@ import { FOCUS_RING } from "@/lib/focusRing";
 import { formatPln, formatShare } from "@/lib/format/money";
 import type { CategoryShareResponse } from "@/types/api";
 
-const ITEM_CLASS = `flex min-h-11 w-full cursor-default items-center gap-2 rounded-lg px-2 py-1 text-left text-sm text-ink hover:bg-slate-100 ${FOCUS_RING}`;
+const ITEM_CLASS = `flex min-h-11 w-full cursor-default items-center gap-2 rounded-lg px-2 py-1 text-left text-sm text-ink hover:bg-subtle ${FOCUS_RING}`;
 
 type DistributionLegendProps = {
   categories: readonly CategoryShareResponse[];

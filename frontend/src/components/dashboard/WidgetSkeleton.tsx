@@ -14,7 +14,7 @@ export function WidgetSkeleton({ label, rowCount }: WidgetSkeletonProps) {
         {rows.map((row) => (
           <div
             key={row}
-            className="h-10 animate-pulse rounded bg-slate-200 motion-reduce:animate-none"
+            className="h-10 animate-pulse rounded bg-line motion-reduce:animate-none"
           />
         ))}
       </div>

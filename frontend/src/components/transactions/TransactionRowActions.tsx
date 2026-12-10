@@ -9,8 +9,8 @@ const EDIT_LABEL = "Edytuj transakcję";
 const DELETE_LABEL = "Usuń transakcję";
 
 // 44x44 px target: WCAG 2.5.5 (AAA), above 24 px of 2.5.8 (AA, WCAG 2.2).
-// text-muted icon is 7.58:1 on white.
-const ACTION_BUTTON = `inline-flex size-11 items-center justify-center rounded-lg text-muted hover:bg-slate-100 ${FOCUS_RING}`;
+// text-muted icon on card and subtle: contrast checked in both themes by themeTokens.test.ts.
+const ACTION_BUTTON = `inline-flex size-11 items-center justify-center rounded-lg text-muted hover:bg-subtle ${FOCUS_RING}`;
 
 // The clicked button is passed on so that the dialog can return the focus to it.
 export type TransactionDeleteHandler = (

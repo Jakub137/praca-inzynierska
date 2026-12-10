@@ -36,10 +36,9 @@ type ThemeOptionsProps = {
 
 export function ThemeOptions({ value, onChange, disabled }: ThemeOptionsProps) {
   const id = useId();
-  const noteId = `${id}-note`;
 
   return (
-    <fieldset aria-describedby={noteId} className="min-w-0">
+    <fieldset className="min-w-0">
       <legend className="mb-3 text-sm font-medium text-ink">
         Motyw wyglądu
       </legend>
@@ -49,7 +48,7 @@ export function ThemeOptions({ value, onChange, disabled }: ThemeOptionsProps) {
           return (
             <label
               key={option.value}
-              className={`flex min-h-11 cursor-pointer flex-col gap-1 rounded-lg border-2 p-3 has-focus-visible:ring-2 has-focus-visible:ring-brand has-focus-visible:ring-offset-2 ${isSelected ? "border-brand" : "border-slate-300"}`}
+              className={`flex min-h-11 cursor-pointer flex-col gap-1 rounded-lg border-2 p-3 has-focus-visible:ring-2 has-focus-visible:ring-brand has-focus-visible:ring-offset-2 ${isSelected ? "border-brand" : "border-button-border"}`}
             >
               <input
                 type="radio"
@@ -62,17 +61,13 @@ export function ThemeOptions({ value, onChange, disabled }: ThemeOptionsProps) {
               />
               <span className="flex items-center justify-between gap-2 text-sm font-medium text-ink">
                 {option.title}
-                {isSelected && <CheckIcon className="size-4 text-brand" />}
+                {isSelected && <CheckIcon className="size-4 text-brand-text" />}
               </span>
               <span className="text-sm text-muted">{option.description}</span>
             </label>
           );
         })}
       </div>
-      <p id={noteId} className="mt-3 text-sm text-muted">
-        Ciemny wygląd aplikacji jest w przygotowaniu. Wybór zostanie zapisany i
-        zastosowany, gdy będzie gotowy.
-      </p>
     </fieldset>
   );
 }

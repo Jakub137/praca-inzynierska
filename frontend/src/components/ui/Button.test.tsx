@@ -23,19 +23,19 @@ describe("Button", () => {
     expect(button.getAttribute("form")).toBe("limit-form");
   });
 
-  it("is primary by default: brand background, white text", () => {
+  it("is primary by default: brand background, on-accent text", () => {
     render(<Button>Zapisz</Button>);
 
     const { className } = screen.getByRole("button");
     expect(className).toContain("bg-brand");
-    expect(className).toContain("text-white");
+    expect(className).toContain("text-on-accent");
   });
 
-  it("draws the secondary variant with the slate-300 border and no brand background", () => {
+  it("draws the secondary variant with the button-border border and no brand background", () => {
     render(<Button variant="secondary">Anuluj</Button>);
 
     const { className } = screen.getByRole("button");
-    expect(className).toContain("border-slate-300");
+    expect(className).toContain("border-button-border");
     expect(className).not.toContain("bg-brand");
   });
 

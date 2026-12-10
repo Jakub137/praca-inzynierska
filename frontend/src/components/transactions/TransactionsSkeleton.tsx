@@ -14,9 +14,9 @@ export function TransactionsSkeleton() {
       >
         {SKELETON_ROWS.map((row) => (
           <div key={row} className="flex h-14 items-center gap-4 px-4">
-            <div className="h-4 w-20 animate-pulse rounded bg-slate-200 motion-reduce:animate-none" />
-            <div className="h-4 flex-1 animate-pulse rounded bg-slate-200 motion-reduce:animate-none" />
-            <div className="h-4 w-24 animate-pulse rounded bg-slate-200 motion-reduce:animate-none" />
+            <div className="h-4 w-20 animate-pulse rounded bg-line motion-reduce:animate-none" />
+            <div className="h-4 flex-1 animate-pulse rounded bg-line motion-reduce:animate-none" />
+            <div className="h-4 w-24 animate-pulse rounded bg-line motion-reduce:animate-none" />
           </div>
         ))}
       </div>

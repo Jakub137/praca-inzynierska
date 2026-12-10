@@ -67,7 +67,7 @@ export function LoginForm({ registered }: LoginFormProps) {
           />
           <Link
             href="/forgot-password"
-            className="inline-flex min-h-11 items-center text-sm font-semibold text-brand underline focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:outline-hidden"
+            className="inline-flex min-h-11 items-center text-sm font-semibold text-brand-text underline focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:outline-hidden"
           >
             Nie pamiętasz hasła?
           </Link>
@@ -81,7 +81,7 @@ export function LoginForm({ registered }: LoginFormProps) {
       <button
         type="submit"
         disabled={isSubmitting}
-        className="mt-4 h-11 w-full rounded-lg bg-brand px-4 text-base font-semibold text-white hover:brightness-90 focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:outline-hidden disabled:cursor-not-allowed disabled:opacity-60"
+        className="mt-4 h-11 w-full rounded-lg bg-brand px-4 text-base font-semibold text-on-accent hover:brightness-90 focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:outline-hidden disabled:cursor-not-allowed disabled:opacity-60"
       >
         {isSubmitting ? "Logowanie…" : "Zaloguj się"}
       </button>
@@ -89,7 +89,7 @@ export function LoginForm({ registered }: LoginFormProps) {
         Nie masz jeszcze konta?{" "}
         <Link
           href="/register"
-          className="font-semibold text-brand underline focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:outline-hidden"
+          className="font-semibold text-brand-text underline focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:outline-hidden"
         >
           Zarejestruj się
         </Link>

@@ -26,7 +26,7 @@ export function Header({
         aria-expanded={isMenuOpen}
         aria-controls={menuControlsId}
         onClick={onMenuClick}
-        className={`flex size-11 items-center justify-center rounded-lg text-ink hover:bg-slate-100 lg:hidden ${FOCUS_RING}`}
+        className={`flex size-11 items-center justify-center rounded-lg text-ink hover:bg-subtle lg:hidden ${FOCUS_RING}`}
       >
         <MenuIcon className="size-6" />
       </button>

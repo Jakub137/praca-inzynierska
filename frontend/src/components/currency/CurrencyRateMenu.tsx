@@ -58,7 +58,7 @@ export function CurrencyRateMenu({ rates }: CurrencyRateMenuProps) {
         onClick={toggle}
         onFocus={tooltip.onFocus}
         onBlur={tooltip.onBlur}
-        className={`flex h-11 items-center gap-2 rounded-full border border-slate-300 bg-card px-3 text-sm font-medium text-ink hover:bg-slate-100 ${FOCUS_RING}`}
+        className={`flex h-11 items-center gap-2 rounded-full border border-button-border bg-card px-3 text-sm font-medium text-ink hover:bg-subtle ${FOCUS_RING}`}
       >
         <StatusDot tone={isFallback ? "fallback" : "live"} />
         <span className="whitespace-nowrap">
@@ -78,7 +78,7 @@ export function CurrencyRateMenu({ rates }: CurrencyRateMenuProps) {
         hidden={!tooltip.isVisible}
         className="absolute right-0 top-full z-20 pt-2"
       >
-        <p className="w-max max-w-64 rounded-lg bg-ink px-3 py-2 text-xs text-white">
+        <p className="w-max max-w-64 rounded-lg bg-ink px-3 py-2 text-xs text-card">
           {formatRatePublication(selected)}
         </p>
       </div>

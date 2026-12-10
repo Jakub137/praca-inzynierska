@@ -32,7 +32,7 @@ function ProfileSummary({
         aria-haspopup="dialog"
         aria-label={`Ustawienia konta, ${fullName}`}
         onClick={onOpenSettings}
-        className={`flex min-h-11 w-full items-center gap-3 rounded-lg px-3 text-left hover:bg-slate-100 ${FOCUS_RING}`}
+        className={`flex min-h-11 w-full items-center gap-3 rounded-lg px-3 text-left hover:bg-subtle ${FOCUS_RING}`}
       >
         <span
           aria-hidden="true"

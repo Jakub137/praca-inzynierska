@@ -10,17 +10,17 @@ import {
 } from "@/lib/notifications/presentation";
 import type { NotificationResponse } from "@/types/api";
 
-// red-700 instead of danger: danger text on a tinted background is below 4.5:1.
+// danger-strong instead of danger: danger text on a tinted background is below 4.5:1 in the light theme.
 const TONE_TEXT: Record<NotificationTone, string> = {
-  danger: "text-red-700",
+  danger: "text-danger-strong",
   warning: "text-warning",
-  brand: "text-brand",
+  brand: "text-brand-text",
 };
 
 const TONE_BACKGROUND: Record<NotificationTone, string> = {
   danger: "bg-danger/5 hover:bg-danger/10",
-  warning: "hover:bg-slate-50",
-  brand: "hover:bg-slate-50",
+  warning: "hover:bg-surface",
+  brand: "hover:bg-surface",
 };
 
 type NotificationItemProps = {

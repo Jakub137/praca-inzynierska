@@ -73,7 +73,7 @@ export function NotificationsPanel({
         {count > 0 && (
           <span
             aria-hidden="true"
-            className="flex h-5 min-w-5 items-center justify-center rounded-full bg-danger px-1 text-xs font-semibold text-white"
+            className="flex h-5 min-w-5 items-center justify-center rounded-full bg-danger-fill px-1 text-xs font-semibold text-on-accent"
           >
             {count}
           </span>

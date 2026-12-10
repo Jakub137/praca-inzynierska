@@ -79,7 +79,7 @@ export function Modal({
           onClose();
         }
       }}
-      className="m-auto max-h-[90vh] w-[calc(100%-2rem)] max-w-lg flex-col rounded-xl border border-line bg-card p-0 text-ink shadow-xl backdrop:bg-ink/50 open:flex"
+      className="m-auto max-h-[90vh] w-[calc(100%-2rem)] max-w-lg flex-col rounded-xl border border-line bg-card p-0 text-ink shadow-xl backdrop:bg-scrim/50 open:flex"
     >
       <div className="flex items-start justify-between gap-4 px-6 pt-6">
         <div>
@@ -94,7 +94,7 @@ export function Modal({
           type="button"
           onClick={onClose}
           aria-label="Zamknij"
-          className={`flex size-11 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-slate-100 hover:text-ink ${FOCUS_RING}`}
+          className={`flex size-11 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-subtle hover:text-ink ${FOCUS_RING}`}
         >
           <CloseIcon className="size-6" />
         </button>

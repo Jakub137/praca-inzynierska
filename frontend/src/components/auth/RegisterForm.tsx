@@ -103,7 +103,7 @@ export function RegisterForm() {
       <button
         type="submit"
         disabled={isSubmitting}
-        className="mt-4 h-11 w-full rounded-lg bg-brand px-4 text-base font-semibold text-white hover:brightness-90 focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:outline-hidden disabled:cursor-not-allowed disabled:opacity-60"
+        className="mt-4 h-11 w-full rounded-lg bg-brand px-4 text-base font-semibold text-on-accent hover:brightness-90 focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:outline-hidden disabled:cursor-not-allowed disabled:opacity-60"
       >
         {isSubmitting ? "Rejestracja…" : "Zarejestruj się"}
       </button>
@@ -111,7 +111,7 @@ export function RegisterForm() {
         Masz już konto?{" "}
         <Link
           href="/login"
-          className="font-semibold text-brand underline focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:outline-hidden"
+          className="font-semibold text-brand-text underline focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:outline-hidden"
         >
           Zaloguj się
         </Link>

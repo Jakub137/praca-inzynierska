@@ -39,7 +39,7 @@ export function TransactionRow({
         </span>
       </td>
       <td className="px-4 py-3">
-        <span className="inline-block whitespace-nowrap rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-ink">
+        <span className="inline-block whitespace-nowrap rounded-full bg-subtle px-2.5 py-0.5 text-xs font-medium text-ink">
           {transaction.categoryName}
         </span>
       </td>

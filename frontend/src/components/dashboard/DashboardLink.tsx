@@ -11,7 +11,7 @@ export function DashboardLink({ href, children }: DashboardLinkProps) {
   return (
     <Link
       href={href}
-      className={`inline-flex min-h-11 items-center text-sm font-medium text-brand hover:underline ${FOCUS_RING}`}
+      className={`inline-flex min-h-11 items-center text-sm font-medium text-brand-text hover:underline ${FOCUS_RING}`}
     >
       {children}
     </Link>

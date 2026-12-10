@@ -43,7 +43,7 @@ describe("ThemeOptions", () => {
     const other = radio(/Jasny/).closest("label");
     expect(selected?.className).toContain("border-brand");
     expect(selected?.querySelector("svg")).not.toBeNull();
-    expect(other?.className).toContain("border-slate-300");
+    expect(other?.className).toContain("border-button-border");
     expect(other?.querySelector("svg")).toBeNull();
   });
 
@@ -55,14 +55,15 @@ describe("ThemeOptions", () => {
     expect(onChange).toHaveBeenCalledWith("DARK");
   });
 
-  it("explains that the dark look is not ready and ties the note to the group", () => {
+  it("does not say that the dark look is in preparation", () => {
     renderOptions("LIGHT");
 
-    const group = screen.getByRole("group", { name: "Motyw wyglądu" });
-    const note = document.getElementById(
-      group.getAttribute("aria-describedby") ?? "",
-    );
-    expect(note?.textContent).toContain("jest w przygotowaniu");
+    expect(screen.queryByText(/w przygotowaniu/)).toBeNull();
+    expect(
+      screen
+        .getByRole("group", { name: "Motyw wyglądu" })
+        .hasAttribute("aria-describedby"),
+    ).toBe(false);
   });
 
   it("disables the radios when disabled", () => {

@@ -33,7 +33,7 @@ const BRAND_FEATURES: readonly BrandFeature[] = [
 
 export function BrandPanel() {
   return (
-    <aside className="flex w-full flex-col justify-center bg-brand bg-linear-to-br from-transparent to-ink/30 p-12 text-white">
+    <aside className="flex w-full flex-col justify-center bg-brand bg-linear-to-br from-transparent to-scrim/30 p-12 text-on-accent">
       <div className="mx-auto w-full max-w-xl">
         <p className="text-4xl leading-tight font-semibold">
           Rozpocznij zarządzanie swoimi finansami z aplikacją Saldo
@@ -45,7 +45,7 @@ export function BrandPanel() {
         <ul className="mt-10 space-y-4">
           {BRAND_FEATURES.map(({ title, description, Icon }) => (
             <li key={title} className="flex items-start gap-4">
-              <span className="flex size-12 shrink-0 items-center justify-center rounded-lg bg-white/10">
+              <span className="flex size-12 shrink-0 items-center justify-center rounded-lg bg-on-accent/10">
                 <Icon className="size-6" />
               </span>
               <div>
