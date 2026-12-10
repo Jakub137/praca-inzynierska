@@ -16,6 +16,9 @@ type FormInputProps = Omit<
   type?: "text" | "email" | "password" | "date";
   error?: string;
   hint?: string;
+  // Names of the visibility button; the defaults suit a form with one password field.
+  showPasswordLabel?: string;
+  hidePasswordLabel?: string;
 };
 
 export function FormInput({
@@ -23,6 +26,8 @@ export function FormInput({
   type = "text",
   error,
   hint,
+  showPasswordLabel = SHOW_PASSWORD_LABEL,
+  hidePasswordLabel = HIDE_PASSWORD_LABEL,
   ...inputProps
 }: FormInputProps) {
   const inputId = useId();
@@ -56,7 +61,7 @@ export function FormInput({
             type="button"
             onClick={() => setIsPasswordVisible((visible) => !visible)}
             aria-label={
-              isPasswordVisible ? HIDE_PASSWORD_LABEL : SHOW_PASSWORD_LABEL
+              isPasswordVisible ? hidePasswordLabel : showPasswordLabel
             }
             disabled={inputProps.disabled}
             className="absolute inset-y-0 right-0 flex w-11 items-center justify-center rounded-lg text-muted hover:text-ink focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-hidden focus-visible:ring-inset disabled:cursor-not-allowed"

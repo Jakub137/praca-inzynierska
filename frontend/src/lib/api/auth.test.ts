@@ -1,5 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { getCurrentUser, loginUser, registerUser } from "@/lib/api/auth";
+import {
+  confirmPasswordReset,
+  getCurrentUser,
+  loginUser,
+  registerUser,
+  requestPasswordReset,
+} from "@/lib/api/auth";
 
 const BASE_URL = "http://localhost:8080/api/v1";
 const fetchMock = vi.fn<typeof fetch>();
@@ -70,6 +76,46 @@ describe("auth API", () => {
       "Content-Type": "application/json",
     });
     expect(result).toEqual(authResponse);
+  });
+
+  it("posts the reset request without an Authorization header", async () => {
+    const accepted = { message: "Jeżeli podany adres e-mail jest w bazie." };
+    fetchMock.mockResolvedValue(
+      new Response(JSON.stringify(accepted), {
+        status: 202,
+        headers: { "Content-Type": "application/json" },
+      }),
+    );
+
+    const result = await requestPasswordReset("jan@example.com");
+
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(url).toBe(`${BASE_URL}/auth/password-reset/request`);
+    expect(init?.method).toBe("POST");
+    expect(init?.body).toBe(JSON.stringify({ email: "jan@example.com" }));
+    expect(init?.headers).toEqual({
+      Accept: "application/json",
+      "Content-Type": "application/json",
+    });
+    expect(result).toEqual(accepted);
+  });
+
+  it("posts the token with the new password and accepts 204 without a body", async () => {
+    fetchMock.mockResolvedValue(new Response(null, { status: 204 }));
+
+    const result = await confirmPasswordReset("abc123", "Haslo123!");
+
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(url).toBe(`${BASE_URL}/auth/password-reset/confirm`);
+    expect(init?.method).toBe("POST");
+    expect(init?.body).toBe(
+      JSON.stringify({ token: "abc123", newPassword: "Haslo123!" }),
+    );
+    expect(init?.headers).toEqual({
+      Accept: "application/json",
+      "Content-Type": "application/json",
+    });
+    expect(result).toBeUndefined();
   });
 
   it("fetches the current user with the Bearer token", async () => {

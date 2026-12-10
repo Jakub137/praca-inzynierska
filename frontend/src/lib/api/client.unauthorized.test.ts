@@ -55,6 +55,25 @@ describe("apiRequest 401 handling", () => {
     },
   );
 
+  it.each([
+    ["/auth/password-reset/request", 400],
+    ["/auth/password-reset/request", 401],
+    ["/auth/password-reset/confirm", 400],
+    ["/auth/password-reset/confirm", 401],
+  ])(
+    "does not announce the answer of %s with status %i",
+    async (path, status) => {
+      fetchMock.mockResolvedValue(problemResponse(status, "Błąd."));
+
+      const error = await apiRequest(path, { method: "POST", body: {} }).catch(
+        (caught: unknown) => caught,
+      );
+
+      expect(error).toBeInstanceOf(ApiError);
+      expect(listener).not.toHaveBeenCalled();
+    },
+  );
+
   it.each([403, 404, 500])("does not announce a %i", async (status) => {
     fetchMock.mockResolvedValue(problemResponse(status, "Błąd."));
 

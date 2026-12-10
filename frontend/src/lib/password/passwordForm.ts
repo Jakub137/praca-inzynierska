@@ -60,14 +60,14 @@ function validateCurrentPassword(value: string): string | null {
   return null;
 }
 
-function validateNewPassword(value: string): string | null {
+export function validateNewPassword(value: string): string | null {
   if (value.trim().length === 0) {
     return NEW_REQUIRED_MESSAGE;
   }
   return validatePassword(value) ?? null;
 }
 
-function validateConfirmation(
+export function validateConfirmation(
   confirmation: string,
   newPassword: string,
 ): string | null {

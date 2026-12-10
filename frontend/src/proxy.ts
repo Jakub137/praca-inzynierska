@@ -1,8 +1,10 @@
 import { NextResponse, type NextRequest } from "next/server";
 import {
   DASHBOARD_PATH,
+  FORGOT_PASSWORD_PATH,
   LOGIN_PATH,
   REGISTER_PATH,
+  RESET_PASSWORD_PATH,
   SESSION_COOKIE_NAME,
 } from "@/lib/auth/constants";
 import { isTokenActive } from "@/lib/auth/token";
@@ -11,8 +13,13 @@ const HOME_PATH = "/";
 const GUEST_ONLY_PATHS: readonly string[] = [LOGIN_PATH, REGISTER_PATH];
 
 // Deny by default: every route NOT listed here needs a session (exact match).
-// New public pages must be added here (T-103 /forgot-password).
-const PUBLIC_PATHS: readonly string[] = [...GUEST_ONLY_PATHS];
+// New public pages must be added here. The password reset pages are open for a signed-in
+// user too: the link from the e-mail has to work whatever session the browser holds.
+const PUBLIC_PATHS: readonly string[] = [
+  ...GUEST_ONLY_PATHS,
+  FORGOT_PASSWORD_PATH,
+  RESET_PASSWORD_PATH,
+];
 
 // Fixed targets only (no ?next= parameter), so there is no open redirect.
 function redirectTo(path: string, request: NextRequest): NextResponse {

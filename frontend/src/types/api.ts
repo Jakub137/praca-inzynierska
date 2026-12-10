@@ -77,6 +77,19 @@ export type LoginRequest = {
   readonly password: string;
 };
 
+export type PasswordResetRequest = {
+  readonly email: string;
+};
+
+export type PasswordResetRequestResponse = {
+  readonly message: string;
+};
+
+export type ConfirmPasswordResetRequest = {
+  readonly token: string;
+  readonly newPassword: string;
+};
+
 export type AuthUserResponse = {
   readonly id: string;
   readonly email: string;

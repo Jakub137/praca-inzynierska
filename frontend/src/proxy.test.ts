@@ -99,6 +99,29 @@ describe("proxy: guest-only routes", () => {
   });
 });
 
+describe("proxy: password reset routes", () => {
+  const RESET_PATHS = ["/forgot-password", "/reset-password"];
+
+  it.each(RESET_PATHS)("lets a guest open %s", (path) => {
+    expectPass(proxy(request(path)));
+  });
+
+  it.each(RESET_PATHS)(
+    "lets a valid session open %s without a redirect",
+    (path) => {
+      expectPass(proxy(request(path, validToken())));
+    },
+  );
+
+  it("lets a guest open /reset-password with a token in the query", () => {
+    expectPass(proxy(request("/reset-password?token=abc")));
+  });
+
+  it("matches the reset paths exactly, not by prefix", () => {
+    expectRedirect(proxy(request("/reset-password/extra")), "/login");
+  });
+});
+
 describe("proxy: root route", () => {
   it("redirects a guest from / to /login", () => {
     expectRedirect(proxy(request("/")), "/login");
