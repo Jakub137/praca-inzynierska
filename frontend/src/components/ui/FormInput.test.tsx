@@ -155,6 +155,24 @@ describe("FormInput", () => {
     expect(screen.getAllByRole("button", { name: HIDE_LABEL })).toHaveLength(1);
   });
 
+  it("names the visibility toggle with the given labels", () => {
+    render(
+      <FormInput
+        label="Nowe hasło"
+        type="password"
+        showPasswordLabel="Pokaż nowe hasło"
+        hidePasswordLabel="Ukryj nowe hasło"
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Pokaż nowe hasło" }));
+
+    expect(typeOf(screen.getByLabelText("Nowe hasło"))).toBe("text");
+    expect(
+      screen.getByRole("button", { name: "Ukryj nowe hasło" }),
+    ).toBeDefined();
+  });
+
   it("disables the toggle together with the input", () => {
     render(<FormInput label="Hasło" type="password" disabled />);
 

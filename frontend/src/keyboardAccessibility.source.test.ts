@@ -18,7 +18,7 @@ const VISUAL_REORDER =
 const NATIVE_INTERACTIVE =
   /<(?:button|a|select|input|textarea|summary)\b|<Link\b/;
 const FOCUS_STYLE =
-  /FOCUS_RING|PRIMARY_ACTION|SECONDARY_ACTION|focus-visible:ring-2/;
+  /FOCUS_RING|PRIMARY_ACTION|SECONDARY_ACTION|AUTH_SUBMIT_BUTTON|AUTH_TEXT_LINK|focus-visible:ring-2/;
 
 function readSources(): ReadonlyMap<string, string> {
   const entries = readdirSync(SOURCE_ROOT, {
