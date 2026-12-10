@@ -8,6 +8,7 @@ import {
 } from "@/lib/api/errors";
 import { AuthContext } from "@/lib/auth/authContext";
 import { makeAuthValue, TEST_USER } from "@/test-utils/authContextValue";
+import { expectNoAxeViolations } from "@/test-utils/axe";
 import { installDialogStub } from "@/test-utils/dialog";
 import type { UpdateProfileRequest, UserResponse } from "@/types/api";
 
@@ -75,6 +76,12 @@ async function save() {
 }
 
 describe("SettingsDialog", () => {
+  it("has no axe violations", async () => {
+    renderDialog();
+
+    await expectNoAxeViolations();
+  });
+
   beforeAll(installDialogStub);
 
   beforeEach(() => {

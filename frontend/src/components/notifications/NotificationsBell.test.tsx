@@ -3,6 +3,7 @@ import type { ComponentProps, MouseEvent } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NotificationsBell } from "@/components/notifications/NotificationsBell";
 import type { NotificationsState } from "@/hooks/useNotifications";
+import { expectNoAxeViolations } from "@/test-utils/axe";
 import {
   EXCEEDED_NOTIFICATION,
   PAYMENT_NOTIFICATION,
@@ -52,6 +53,13 @@ function bell() {
 }
 
 describe("NotificationsBell", () => {
+  it("has no axe violations with the list open", async () => {
+    renderBell(ready([EXCEEDED_NOTIFICATION, PAYMENT_NOTIFICATION]));
+    fireEvent.click(bell());
+
+    await expectNoAxeViolations();
+  });
+
   beforeEach(() => {
     vi.resetAllMocks();
   });

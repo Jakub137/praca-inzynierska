@@ -1,8 +1,11 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
+import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ToastProvider } from "@/components/layout/ToastProvider";
+import { Modal } from "@/components/ui/Modal";
 import { TOAST_DURATION_MS } from "@/components/ui/Toast";
 import { useToast } from "@/hooks/useToast";
+import { installDialogStub } from "@/test-utils/dialog";
 
 function ShowButtons() {
   const { showToast } = useToast();
@@ -15,6 +18,33 @@ function ShowButtons() {
         Pokaż drugi
       </button>
     </>
+  );
+}
+
+// Saving in a dialog closes it and shows a toast in one update, as the form dialogs do.
+function SaveInDialog() {
+  const { showToast } = useToast();
+  const [isOpen, setIsOpen] = useState(true);
+
+  function save() {
+    setIsOpen(false);
+    showToast("Zapisano");
+  }
+
+  return (
+    <Modal
+      open={isOpen}
+      onClose={() => setIsOpen(false)}
+      title="Okno"
+      description="Opis okna"
+      footer={
+        <button type="button" onClick={save}>
+          Zapisz
+        </button>
+      }
+    >
+      <p>Treść okna</p>
+    </Modal>
   );
 }
 
@@ -116,6 +146,33 @@ describe("ToastProvider", () => {
     });
 
     expect(screen.getByRole("status").textContent).toBe("Drugi");
+  });
+
+  it("fills the region only after a dialog closed in the same update", () => {
+    installDialogStub();
+    const closeDialog = HTMLDialogElement.prototype.close;
+    let textWhenDialogClosed: string | null = null;
+    HTMLDialogElement.prototype.close = function close(
+      this: HTMLDialogElement,
+    ) {
+      textWhenDialogClosed = screen.getByRole("status").textContent;
+      closeDialog.call(this);
+    };
+    try {
+      render(
+        <ToastProvider>
+          <SaveInDialog />
+        </ToastProvider>,
+      );
+
+      click("Zapisz");
+
+      // While the modal dialog was open the region was inert: the text must arrive after close().
+      expect(textWhenDialogClosed).toBe("");
+      expect(screen.getByRole("status").textContent).toBe("Zapisano");
+    } finally {
+      HTMLDialogElement.prototype.close = closeDialog;
+    }
   });
 
   it("does not take the focus", () => {

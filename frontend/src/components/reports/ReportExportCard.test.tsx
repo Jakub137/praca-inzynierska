@@ -11,6 +11,7 @@ import type { AnalyticsMonths } from "@/lib/analytics/period";
 import { ApiError } from "@/lib/api/errors";
 import type { ReportFile } from "@/lib/reports/loaders";
 import { buildMonthOptions } from "@/lib/transactions/months";
+import { expectNoAxeViolations } from "@/test-utils/axe";
 
 const loadTransactionsCsvMock = vi.hoisted(() =>
   vi.fn<(token: string, months: number) => Promise<ReportFile>>(),
@@ -71,6 +72,12 @@ function monthSelect(): HTMLSelectElement {
 }
 
 describe("ReportExportCard", () => {
+  it("has no axe violations", async () => {
+    renderCard();
+
+    await expectNoAxeViolations();
+  });
+
   beforeEach(() => {
     loadTransactionsCsvMock.mockReset();
     loadMonthlyPdfMock.mockReset();

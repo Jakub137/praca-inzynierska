@@ -18,6 +18,7 @@ import {
   type TransactionFilters,
 } from "@/lib/transactions/filters";
 import { IMPORT_TIMEOUT_MESSAGE } from "@/lib/transactions/importMessages";
+import { expectNoAxeViolations } from "@/test-utils/axe";
 import { NORMAL_USAGE, WARNING_USAGE } from "@/test-utils/budgets";
 import { TEST_CATEGORIES } from "@/test-utils/categories";
 import { TEST_RATES } from "@/test-utils/currencyRates";
@@ -150,6 +151,12 @@ async function clickSave() {
 }
 
 describe("TransactionsView", () => {
+  it("has no axe violations with the list", async () => {
+    renderWithState({ status: "ready", page: makePage(TEST_TRANSACTIONS) });
+
+    await expectNoAxeViolations();
+  });
+
   beforeAll(installDialogStub);
 
   beforeEach(() => {

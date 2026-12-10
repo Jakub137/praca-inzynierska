@@ -7,6 +7,7 @@ import {
   NETWORK_ERROR_MESSAGE,
   NetworkError,
 } from "@/lib/api/errors";
+import { expectNoAxeViolations } from "@/test-utils/axe";
 import { TEST_CATEGORIES } from "@/test-utils/categories";
 import { installDialogStub } from "@/test-utils/dialog";
 import type { RecurringPaymentRequest } from "@/types/api";
@@ -74,6 +75,12 @@ function optionTexts(label: string): (string | null)[] {
 }
 
 describe("RecurringPaymentDialog", () => {
+  it("has no axe violations", async () => {
+    renderDialog();
+
+    await expectNoAxeViolations();
+  });
+
   beforeAll(installDialogStub);
 
   beforeEach(() => {

@@ -6,6 +6,7 @@ import {
   NETWORK_ERROR_MESSAGE,
   NetworkError,
 } from "@/lib/api/errors";
+import { expectNoAxeViolations } from "@/test-utils/axe";
 
 const { requestPasswordResetMock } = vi.hoisted(() => ({
   requestPasswordResetMock: vi.fn(),
@@ -30,6 +31,15 @@ function clickSubmit() {
 }
 
 describe("ForgotPasswordForm", () => {
+  it("has no axe violations, also with a field error", async () => {
+    render(<ForgotPasswordForm />);
+    await expectNoAxeViolations();
+
+    clickSubmit();
+
+    await expectNoAxeViolations();
+  });
+
   beforeEach(() => {
     requestPasswordResetMock.mockReset();
   });

@@ -6,6 +6,7 @@ import {
   NETWORK_ERROR_MESSAGE,
   NetworkError,
 } from "@/lib/api/errors";
+import { expectNoAxeViolations } from "@/test-utils/axe";
 import { installDialogStub } from "@/test-utils/dialog";
 import type { SavingsGoalRequest } from "@/types/api";
 
@@ -49,6 +50,12 @@ function valueOf(label: string): string {
 }
 
 describe("NewGoalDialog", () => {
+  it("has no axe violations", async () => {
+    renderDialog();
+
+    await expectNoAxeViolations();
+  });
+
   beforeAll(installDialogStub);
 
   it("renders the title and the three fields, and focuses the name", () => {

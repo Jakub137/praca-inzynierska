@@ -9,6 +9,7 @@ import {
   PASSWORD_CHANGED_MESSAGE,
 } from "@/lib/password/passwordForm";
 import { makeAuthValue, TEST_USER } from "@/test-utils/authContextValue";
+import { expectNoAxeViolations } from "@/test-utils/axe";
 import { installDialogStub } from "@/test-utils/dialog";
 import type { ChangePasswordRequest } from "@/types/api";
 
@@ -99,6 +100,15 @@ function ReopenableDialog() {
 }
 
 describe("SettingsDialog: Security tab", () => {
+  it("has no axe violations, also with field errors", async () => {
+    renderDialog();
+    await expectNoAxeViolations();
+
+    await submit();
+
+    await expectNoAxeViolations();
+  });
+
   beforeAll(installDialogStub);
 
   beforeEach(() => {

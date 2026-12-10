@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MonthlyBalanceCard } from "@/components/analytics/MonthlyBalanceCard";
 import type { UseMonthlyBalanceResult } from "@/hooks/useMonthlyBalance";
+import { expectNoAxeViolations } from "@/test-utils/axe";
 import { EMPTY_BALANCE, TEST_BALANCE } from "@/test-utils/monthlyBalance";
 
 const useMonthlyBalanceMock = vi.hoisted(() =>
@@ -29,6 +30,12 @@ function renderCard(state: UseMonthlyBalanceResult["state"]) {
 }
 
 describe("MonthlyBalanceCard", () => {
+  it("has no axe violations with the chart and the table", async () => {
+    renderCard({ status: "ready", rows: TEST_BALANCE });
+
+    await expectNoAxeViolations();
+  });
+
   beforeEach(() => {
     vi.resetAllMocks();
     vi.stubGlobal("ResizeObserver", NoopResizeObserver);

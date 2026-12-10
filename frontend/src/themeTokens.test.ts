@@ -77,6 +77,7 @@ const TEXT_PAIRS: Pair[] = [
   ["success", "card"],
   ["warning", "surface"],
   ["warning", "card"],
+  ["warning", "subtle"],
   ["ai", "ai-surface"],
   ["on-accent", "brand"],
   ["on-accent", "danger-fill"],
@@ -84,13 +85,16 @@ const TEXT_PAIRS: Pair[] = [
 ];
 
 // WCAG 1.4.11: icons, borders, focus rings and chart marks at least 3:1.
-// button-border (secondary buttons, identified by their text) and disabled
-// (disabled controls) are exempt, as in the light theme.
+// Two tokens are left out on purpose. button-border is the outline of a button
+// that also has a text label, so the label identifies the button and WCAG 1.4.11
+// does not need the outline (about 3.4:1 on the dark card). disabled is used only
+// for inactive controls, which WCAG 1.4.3 and 1.4.11 exempt.
 const GRAPHIC_PAIRS: Pair[] = [
   ["brand", "surface"],
   ["brand", "card"],
   ["brand", "track"],
   ["brand-text", "brand/10>card"],
+  ["brand-text", "brand/10>subtle"],
   ["input-border", "surface"],
   ["input-border", "card"],
   ["danger", "card"],
