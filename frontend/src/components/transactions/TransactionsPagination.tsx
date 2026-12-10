@@ -10,9 +10,9 @@ import type { PageResponse, TransactionResponse } from "@/types/api";
 
 const CONTROL =
   "inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg px-3 text-sm font-medium";
-const LINK = `${CONTROL} border border-slate-300 text-ink hover:bg-slate-100 ${FOCUS_RING}`;
-const UNAVAILABLE = `${CONTROL} border border-line text-slate-400`;
-const CURRENT = `${CONTROL} bg-brand text-white`;
+const LINK = `${CONTROL} border border-button-border text-ink hover:bg-subtle ${FOCUS_RING}`;
+const UNAVAILABLE = `${CONTROL} border border-line text-disabled`;
+const CURRENT = `${CONTROL} bg-brand text-on-accent`;
 
 type TransactionsPaginationProps = {
   filters: TransactionFilters;

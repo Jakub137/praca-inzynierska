@@ -44,7 +44,7 @@ export function CurrencyRatePanel({
                 type="button"
                 aria-pressed={isSelected}
                 onClick={() => onSelect(rate.currency)}
-                className={`flex min-h-11 w-full items-center gap-3 rounded-lg px-3 text-left text-sm text-ink hover:bg-slate-100 ${isSelected ? "font-semibold" : ""} ${FOCUS_RING}`}
+                className={`flex min-h-11 w-full items-center gap-3 rounded-lg px-3 text-left text-sm text-ink hover:bg-subtle ${isSelected ? "font-semibold" : ""} ${FOCUS_RING}`}
               >
                 <span className="flex-1">
                   {label}
@@ -58,7 +58,9 @@ export function CurrencyRatePanel({
                   )}
                 </span>
                 <span className="size-4 shrink-0">
-                  {isSelected && <CheckIcon className="size-4 text-brand" />}
+                  {isSelected && (
+                    <CheckIcon className="size-4 text-brand-text" />
+                  )}
                 </span>
               </button>
             </li>

@@ -163,7 +163,7 @@ export function ImportTransactionsDialog({
             aria-describedby={
               fileError === null ? helpId : `${fileErrorId} ${helpId}`
             }
-            className={`mt-1 block min-h-11 w-full rounded-lg border bg-card p-1 text-sm text-ink file:mr-3 file:min-h-9 file:rounded-md file:border-0 file:bg-slate-100 file:px-3 file:text-sm file:font-medium file:text-ink disabled:cursor-not-allowed disabled:opacity-60 ${borderClass} ${FOCUS_RING}`}
+            className={`mt-1 block min-h-11 w-full rounded-lg border bg-card p-1 text-sm text-ink file:mr-3 file:min-h-9 file:rounded-md file:border-0 file:bg-subtle file:px-3 file:text-sm file:font-medium file:text-ink disabled:cursor-not-allowed disabled:opacity-60 ${borderClass} ${FOCUS_RING}`}
           />
           <p
             id={fileErrorId}

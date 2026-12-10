@@ -1,21 +1,32 @@
 @import "tailwindcss";
 
+/* Light theme. Every colour token here has a twin in the dark block below;
+   themeTokens.test.ts checks the pairing and the contrast of both sets. */
 @theme {
   --color-brand: #087f75;
+  --color-brand-text: #087f75;
   --color-ink: #0f172a;
   --color-muted: #475569;
   --color-ai: #6d28d9;
   --color-ai-surface: #faf5ff;
   --color-danger: #dc2626;
+  --color-danger-fill: #dc2626;
+  --color-danger-strong: #b91c1c;
   --color-success: #047857;
   --color-warning: #b45309;
   --color-line: #e2e8f0;
+  --color-track: #e2e8f0;
   --color-input-border: #64748b;
+  --color-button-border: #cbd5e1;
+  --color-disabled: #94a3b8;
+  --color-subtle: #f1f5f9;
   --color-surface: #f8fafc;
   --color-card: #ffffff;
+  --color-scrim: #0f172a;
+  --color-on-accent: #ffffff;
 }
 
-/* Category colours of the donut chart, each at least 3:1 on white (WCAG 1.4.11).
+/* Category colours of the donut chart, each at least 3:1 on the card (WCAG 1.4.11).
    "static": no utility class uses them, so Tailwind would otherwise leave them out. */
 @theme static {
   --color-chart-1: #1d4ed8;
@@ -32,7 +43,51 @@
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
 }
 
+:root {
+  color-scheme: light;
+}
+
+/* Dark theme: the same token names, set on <html> by the script in <head> and by useThemeSync.
+   brand, danger-fill and on-accent stay equal in both themes (filled buttons with white text). */
+[data-theme="dark"] {
+  color-scheme: dark;
+  --color-brand: #087f75;
+  --color-brand-text: #2dd4bf;
+  --color-ink: #f8fafc;
+  --color-muted: #cbd5e1;
+  --color-ai: #c4b5fd;
+  --color-ai-surface: #2e1065;
+  --color-danger: #f87171;
+  --color-danger-fill: #dc2626;
+  --color-danger-strong: #f87171;
+  --color-success: #10b981;
+  --color-warning: #fbbf24;
+  --color-line: #334155;
+  --color-track: #0b1120;
+  --color-input-border: #94a3b8;
+  --color-button-border: #64748b;
+  --color-disabled: #64748b;
+  --color-subtle: #334155;
+  --color-surface: #0b1120;
+  --color-card: #162032;
+  --color-scrim: #000000;
+  --color-on-accent: #ffffff;
+  --color-chart-1: #60a5fa;
+  --color-chart-2: #fb923c;
+  --color-chart-3: #22d3ee;
+  --color-chart-4: #f472b6;
+  --color-chart-5: #eab308;
+  --color-chart-6: #a78bfa;
+  --color-chart-7: #f87171;
+  --color-chart-8: #94a3b8;
+}
+
 @layer base {
+  /* The gap around a focus ring defaults to white; use the card colour so it fits both themes. */
+  * {
+    --tw-ring-offset-color: var(--color-card);
+  }
+
   body {
     @apply min-h-dvh bg-surface font-sans text-ink antialiased;
   }

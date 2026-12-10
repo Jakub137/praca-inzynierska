@@ -52,7 +52,7 @@ export function ProgressBar({
       aria-valuemin={MIN_VALUE}
       aria-valuemax={max}
       aria-valuetext={valueText}
-      className="h-2 w-full overflow-hidden rounded-full bg-line"
+      className="h-2 w-full overflow-hidden rounded-full bg-track"
     >
       <div
         className={`h-full rounded-full ${TONE_CLASS[tone]}`}

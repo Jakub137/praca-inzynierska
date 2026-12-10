@@ -437,11 +437,11 @@ describe("TransactionDialog", () => {
     expect(onClose).toHaveBeenCalledTimes(3);
   });
 
-  it("styles Anuluj with the slate-300 border", () => {
+  it("styles Anuluj with the button-border border", () => {
     renderDialog();
 
     expect(screen.getByRole("button", { name: "Anuluj" }).className).toContain(
-      "border-slate-300",
+      "border-button-border",
     );
   });
 

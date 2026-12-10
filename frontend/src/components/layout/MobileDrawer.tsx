@@ -35,7 +35,7 @@ export function MobileDrawer({ isOpen, onClose }: MobileDrawerProps) {
         tabIndex={-1}
         aria-hidden="true"
         onClick={onClose}
-        className="absolute inset-0 bg-ink/40"
+        className="absolute inset-0 bg-scrim/40"
       />
       <div className="relative flex h-full w-72 max-w-[85vw] flex-col bg-card shadow-xl">
         <div className="flex justify-end p-2">
@@ -44,7 +44,7 @@ export function MobileDrawer({ isOpen, onClose }: MobileDrawerProps) {
             type="button"
             aria-label="Zamknij menu"
             onClick={onClose}
-            className={`flex size-11 items-center justify-center rounded-lg text-ink hover:bg-slate-100 ${FOCUS_RING}`}
+            className={`flex size-11 items-center justify-center rounded-lg text-ink hover:bg-subtle ${FOCUS_RING}`}
           >
             <CloseIcon className="size-6" />
           </button>

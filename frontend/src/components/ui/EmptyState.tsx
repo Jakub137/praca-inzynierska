@@ -14,10 +14,10 @@ export function EmptyState({
   actionButton,
 }: EmptyStateProps) {
   return (
-    <div className="flex flex-col items-center gap-3 rounded-lg border border-line bg-slate-100 px-6 py-12 text-center">
+    <div className="flex flex-col items-center gap-3 rounded-lg border border-line bg-subtle px-6 py-12 text-center">
       <div
         aria-hidden="true"
-        className="flex size-14 items-center justify-center rounded-full bg-brand/10 text-2xl text-brand"
+        className="flex size-14 items-center justify-center rounded-full bg-brand/10 text-2xl text-brand-text"
       >
         {icon}
       </div>

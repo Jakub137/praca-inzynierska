@@ -67,7 +67,7 @@ export function DeleteTransactionDialog({
         type="button"
         onClick={() => void confirm()}
         disabled={isDeleting}
-        className={`min-h-11 rounded-lg bg-danger px-4 text-sm font-medium text-white hover:underline disabled:cursor-not-allowed disabled:opacity-60 ${FOCUS_RING}`}
+        className={`min-h-11 rounded-lg bg-danger-fill px-4 text-sm font-medium text-on-accent hover:underline disabled:cursor-not-allowed disabled:opacity-60 ${FOCUS_RING}`}
       >
         {isDeleting ? DELETING_LABEL : "Usuń"}
       </button>

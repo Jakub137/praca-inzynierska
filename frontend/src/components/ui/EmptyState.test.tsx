@@ -58,7 +58,7 @@ describe("EmptyState", () => {
 
     const root = container.firstElementChild;
 
-    expect(root?.classList.contains("bg-slate-100")).toBe(true);
+    expect(root?.classList.contains("bg-subtle")).toBe(true);
     expect(root?.classList.contains("text-center")).toBe(true);
   });
 });

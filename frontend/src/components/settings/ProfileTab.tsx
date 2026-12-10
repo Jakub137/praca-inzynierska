@@ -106,7 +106,7 @@ export function ProfileTab({ user, form, formId }: ProfileTabProps) {
               readOnly
               value={user.email}
               aria-describedby={emailHintId}
-              className={`h-11 w-full rounded-lg border border-input-border bg-slate-50 pr-11 pl-3 text-base text-muted ${FOCUS_RING}`}
+              className={`h-11 w-full rounded-lg border border-input-border bg-surface pr-11 pl-3 text-base text-muted ${FOCUS_RING}`}
             />
             <LockIcon className="pointer-events-none absolute top-1/2 right-3 size-5 -translate-y-1/2 text-muted" />
           </div>

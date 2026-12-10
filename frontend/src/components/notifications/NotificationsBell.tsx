@@ -41,13 +41,13 @@ export function NotificationsBell() {
         aria-expanded={isOpen}
         aria-controls={panelId}
         onClick={handleToggle}
-        className={`relative flex size-11 items-center justify-center rounded-lg border border-slate-300 bg-card text-ink hover:bg-slate-100 ${FOCUS_RING}`}
+        className={`relative flex size-11 items-center justify-center rounded-lg border border-button-border bg-card text-ink hover:bg-subtle ${FOCUS_RING}`}
       >
         <BellIcon className="size-5" />
         {count > 0 && (
           <span
             aria-hidden="true"
-            className="absolute -top-1.5 -right-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-danger px-1 text-xs font-semibold text-white"
+            className="absolute -top-1.5 -right-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-danger-fill px-1 text-xs font-semibold text-on-accent"
           >
             {count > MAX_BADGE_COUNT ? `${MAX_BADGE_COUNT}+` : count}
           </span>

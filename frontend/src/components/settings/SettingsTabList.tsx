@@ -11,7 +11,7 @@ import {
 } from "@/lib/settings/settingsTabs";
 
 const ACTIVE_TAB_CLASSES = "border-brand bg-brand/10";
-const INACTIVE_TAB_CLASSES = "border-transparent hover:bg-slate-100";
+const INACTIVE_TAB_CLASSES = "border-transparent hover:bg-subtle";
 
 type SettingsTabListProps = {
   // Prefix of the element ids, shared with the panels.

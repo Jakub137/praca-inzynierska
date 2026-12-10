@@ -3,7 +3,7 @@ import { type ChartMark, ChartSwatch } from "@/components/analytics/chartMarks";
 export const INCOME_LABEL = "Przychody";
 export const EXPENSE_LABEL = "Wydatki";
 
-// Theme variables from globals.css: success is #047857, danger is #dc2626.
+// Theme tokens from globals.css, so the bars follow the light and the dark theme.
 export const INCOME_MARK: ChartMark = {
   color: "var(--color-success)",
   pattern: "solid",

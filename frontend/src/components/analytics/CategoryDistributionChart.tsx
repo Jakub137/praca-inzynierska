@@ -23,7 +23,7 @@ const START_ANGLE = 90;
 const END_ANGLE = START_ANGLE - 360;
 const HIGHLIGHT_GROWTH = 6;
 const DIMMED_OPACITY = 0.35;
-// A white line between the segments: neighbours of similar lightness stay apart (WCAG 1.4.11).
+// A line in the card colour between the segments: neighbours of similar lightness stay apart (WCAG 1.4.11).
 const SEGMENT_GAP_WIDTH = 2;
 
 // Recharts makes the SVG focusable; these classes draw the project's focus outline around it.
