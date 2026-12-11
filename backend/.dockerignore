@@ -1,0 +1,16 @@
+# Local build output and IDE/editor files never belong in the build context.
+build/
+bin/
+out/
+.gradle/
+.idea/
+.vscode/
+*.iml
+HELP.md
+
+# Secrets stay outside the image (they are passed at run time only).
+.env*
+
+# Docker files themselves are not needed inside the context.
+Dockerfile
+.dockerignore
