@@ -1,0 +1,20 @@
+# Dependencies and build output are produced inside the image, never copied from the host.
+node_modules/
+.next/
+out/
+build/
+coverage/
+
+# Local files and logs never belong in the build context.
+.vscode/
+.idea/
+*.log
+*.tsbuildinfo
+.DS_Store
+
+# Secrets and local settings stay outside the image (a local .env.local would override NEXT_PUBLIC_API_URL).
+.env*
+
+# Docker files themselves are not needed inside the context.
+Dockerfile
+.dockerignore
