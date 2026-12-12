@@ -30,8 +30,7 @@ const SWITCHES = [
   {
     key: "aiSuggestionsEnabled",
     label: "Inteligentne sugestie AI",
-    description:
-      "Podpowiedzi kategorii przy dodawaniu transakcji i wnioski na stronie głównej.",
+    description: "Podpowiedzi kategorii przy dodawaniu transakcji.",
   },
   {
     key: "weeklyEmailDigestEnabled",
