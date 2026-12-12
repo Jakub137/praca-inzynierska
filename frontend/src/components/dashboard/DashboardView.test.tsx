@@ -135,7 +135,7 @@ const INSIGHT_READY: DashboardInsightState = {
 };
 
 describe("DashboardView", () => {
-  it("has no axe violations with the AI insight banner", async () => {
+  it("has no axe violations with the spending insight banner", async () => {
     renderView({ insight: INSIGHT_READY });
 
     await expectNoAxeViolations();
@@ -231,11 +231,11 @@ describe("DashboardView", () => {
     expect(retries.goals).toHaveBeenCalledTimes(1);
   });
 
-  it("shows the AI banner below the metric cards and above the widgets", () => {
+  it("shows the spending banner below the metric cards and above the widgets", () => {
     renderView({ insight: INSIGHT_READY });
 
     expect(
-      screen.getByRole("region", { name: "Sugestia modułu AI" }),
+      screen.getByRole("region", { name: "Analiza wydatków" }),
     ).toBeDefined();
     const text = document.body.textContent ?? "";
     expect(text.indexOf("Odłożone na cele")).toBeLessThan(
@@ -250,7 +250,7 @@ describe("DashboardView", () => {
     renderView();
 
     expect(
-      screen.queryByRole("region", { name: "Sugestia modułu AI" }),
+      screen.queryByRole("region", { name: "Analiza wydatków" }),
     ).toBeNull();
   });
 
@@ -258,7 +258,7 @@ describe("DashboardView", () => {
     renderView({ insight: { status: "error" } });
 
     expect(
-      screen.queryByRole("region", { name: "Sugestia modułu AI" }),
+      screen.queryByRole("region", { name: "Analiza wydatków" }),
     ).toBeNull();
     expect(screen.queryByRole("alert")).toBeNull();
     expect(
@@ -266,7 +266,7 @@ describe("DashboardView", () => {
     ).toBeDefined();
   });
 
-  it("hides the banner when the user turned the AI suggestions off", () => {
+  it("shows the banner also when the user turned the AI suggestions off", () => {
     renderView(
       { insight: INSIGHT_READY },
       makePreferencesValue({
@@ -275,34 +275,19 @@ describe("DashboardView", () => {
     );
 
     expect(
-      screen.queryByRole("region", { name: "Sugestia modułu AI" }),
-    ).toBeNull();
-    expect(useDashboardInsightMock).not.toHaveBeenCalled();
-    expect(
-      screen.getByRole("heading", { level: 2, name: "Dostępne środki" }),
+      screen.getByRole("region", { name: "Analiza wydatków" }),
     ).toBeDefined();
+    expect(useDashboardInsightMock).toHaveBeenCalled();
   });
 
-  it("hides the banner while the preferences load", () => {
+  it("shows the banner while the preferences load", () => {
     renderView(
       { insight: INSIGHT_READY },
       makePreferencesValue({ status: "loading", preferences: undefined }),
     );
 
     expect(
-      screen.queryByRole("region", { name: "Sugestia modułu AI" }),
-    ).toBeNull();
-    expect(useDashboardInsightMock).not.toHaveBeenCalled();
-  });
-
-  it("shows the banner when the preferences could not be loaded", () => {
-    renderView(
-      { insight: INSIGHT_READY },
-      makePreferencesValue({ status: "error", preferences: undefined }),
-    );
-
-    expect(
-      screen.getByRole("region", { name: "Sugestia modułu AI" }),
+      screen.getByRole("region", { name: "Analiza wydatków" }),
     ).toBeDefined();
   });
 });
