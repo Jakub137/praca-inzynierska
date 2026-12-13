@@ -22,6 +22,11 @@ spring:
     properties:
       mail:
         smtp:
+  # Off for Mailpit (local); docker-compose.prod.yml switches them on for a real SMTP server on port 587.
+          auth: ${MAIL_SMTP_AUTH:false}
+          starttls:
+            enable: ${MAIL_SMTP_STARTTLS:false}
+            required: ${MAIL_SMTP_STARTTLS:false}
           connectiontimeout: 5000
           timeout: 5000
           writetimeout: 5000

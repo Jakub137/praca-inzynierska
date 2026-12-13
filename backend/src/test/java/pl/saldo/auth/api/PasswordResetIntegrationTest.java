@@ -134,13 +134,16 @@ class PasswordResetIntegrationTest {
 		String html = (String) message.getContent();
 		assertThat(html).contains("Reset hasła", "Cześć", "Jan", "Ustaw nowe hasło", "30", "zignoruj tę wiadomość",
 				properties.frontendUrl() + "/reset-password?token=");
+		
 		String token = tokenFrom(html);
 		UserEntity afterRequest = reload(user);
 		assertThat(afterRequest.getPasswordResetTokenHash()).isEqualTo(PasswordResetTokens.hash(token));
 		assertThat(afterRequest.getPasswordResetTokenHash()).isNotEqualTo(token);
 		assertThat(Duration.between(Instant.now(clock), afterRequest.getPasswordResetExpiresAt()))
 				.isBetween(Duration.ofMinutes(29), Duration.ofMinutes(30));
-
+		// Brevo (free plan) rewrites <a href> links for click tracking, so the one-time link stays plain text.
+		assertThat(html).contains("Skopiuj adres do przeglądarki, jeśli nie jest klikalny")
+				.doesNotContain("<a ", "href=");
 		MvcTestResult confirm = confirmReset(token, NEW_PASSWORD);
 
 		assertThat(confirm).hasStatus(HttpStatus.NO_CONTENT);

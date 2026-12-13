@@ -43,6 +43,11 @@ services:
       MAIL_PASSWORD: ${MAIL_PASSWORD:-}
       MAIL_FROM: ${MAIL_FROM:-saldo@localhost}
       DIGEST_ENABLED: ${DIGEST_ENABLED:-false}
+      # A real SMTP server (port 587) requires authentication and STARTTLS.
+      MAIL_SMTP_AUTH: "true"
+      MAIL_SMTP_STARTTLS: "true"
+      # Behind Nginx with TLS: trust X-Forwarded-* from the Docker network.
+      SERVER_FORWARD_HEADERS_STRATEGY: native
       # Starting value; T-105 corrects the limit after measurements.
       JAVA_TOOL_OPTIONS: -XX:MaxRAMPercentage=75.0
     deploy:
@@ -70,8 +75,14 @@ services:
         condition: service_healthy
     ports:
       - "${NGINX_HTTP_PORT:-80}:80"
+      - "${NGINX_HTTPS_PORT:-443}:443"
     volumes:
-      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./nginx/${NGINX_CONF:-nginx.conf}:/etc/nginx/nginx.conf:ro
+      - ./nginx/snippets:/etc/nginx/snippets:ro
+      - certbot_www:/var/www/certbot:ro
+      - letsencrypt:/etc/letsencrypt:ro
+    # Reload every 6 h so that a renewed certificate is picked up without a restart.
+    command: ["/bin/sh", "-c", "while :; do sleep 6h; nginx -s reload; done & exec nginx -g 'daemon off;'"]
     networks:
       - edge
     healthcheck:
@@ -81,6 +92,17 @@ services:
       retries: 5
       start_period: 5s
 
+# Renews certificates close to expiry, checked every 12 h. The first one is issued by hand.
+  certbot:
+    image: certbot/certbot:v5.11.0
+    restart: unless-stopped
+    entrypoint: ["/bin/sh", "-c", "trap exit TERM; while :; do certbot renew --quiet; sleep 12h & wait $$!; done"]
+    volumes:
+      - certbot_www:/var/www/certbot
+      - letsencrypt:/etc/letsencrypt
+    networks:
+      - edge
+
 networks:
   edge:
   internal:
@@ -88,3 +110,5 @@ networks:
 
 volumes:
   postgres_data:
+  letsencrypt:
+  certbot_www:
