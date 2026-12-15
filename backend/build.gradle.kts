@@ -2,6 +2,7 @@ plugins {
 	java
 	id("org.springframework.boot") version "4.1.2"
 	id("io.spring.dependency-management") version "1.1.7"
+	id("org.owasp.dependencycheck") version "13.1.0"
 }
 
 group = "pl.saldo"
@@ -58,4 +59,12 @@ tasks.withType<Test> {
 	useJUnitPlatform()
 	// Test-only Base64 secret (48 bytes). Real secrets live in .env or CI secrets, never here.
 	environment("JWT_SECRET", "dGVzdC1vbmx5LWp3dC1zZWNyZXQtbm90LWZvci1wcm9kdWN0aW9uLTAxMjM0NTY3")
+}
+
+dependencyCheck {
+	formats = listOf("HTML", "JSON")
+	// The key comes from the environment; without it the NVD download is very slow or fails.
+	nvd.apiKey = System.getenv("NVD_API_KEY")
+	// OSS Index needs a Sonatype Guide token; the NVD data is enough for this project.
+	analyzers.ossIndex.enabled = false
 }
