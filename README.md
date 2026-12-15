@@ -55,3 +55,15 @@ Raport z audytu zgodności z WCAG 2.1 AA: [docs/wcag-audit.md](docs/wcag-audit.m
 ## 5. Bezpieczeństwo
 
 Raport z testów bezpieczeństwa (skan zależności, ZAP, kontrola dostępu, nagłówki, limity żądań): [docs/security-report.md](docs/security-report.md).
+
+## 6. Wydajność i jakość kodu
+
+Raport z testów wydajności (k6, Lighthouse), pomiaru trafności modułu AI, pokrycia testami i analizy statycznej (SonarQube): [docs/performance-report.md](docs/performance-report.md).
+
+Skrypty k6 są w `perf/k6/` (obraz `grafana/k6:2.4.0`). Przykład testu obciążenia lokalnego stosu produkcyjnego (konto testowe przekazane zmiennymi `EMAIL` i `PASSWORD`; limity Nginx z raportu bezpieczeństwa obowiązują, dlatego skrypt loguje się raz):
+
+```bash
+docker run --rm -i --network host -v "$PWD/perf/k6":/scripts -e EMAIL=<e-mail> -e PASSWORD=<hasło> grafana/k6:2.4.0 run /scripts/load.js
+```
+
+Pokrycie testami: `./gradlew test jacocoTestReport` w `backend/` (raport w `build/reports/jacoco/test/html/index.html`) oraz `npm run coverage` w `frontend/`.

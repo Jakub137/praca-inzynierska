@@ -48,7 +48,7 @@ services:
       MAIL_SMTP_STARTTLS: "true"
       # Behind Nginx with TLS: trust X-Forwarded-* from the Docker network.
       SERVER_FORWARD_HEADERS_STRATEGY: native
-      # Starting value; T-105 corrects the limit after measurements.
+      # Limit and percentage verified by the T-105 measurements.
       JAVA_TOOL_OPTIONS: -XX:MaxRAMPercentage=75.0
     deploy:
       resources:

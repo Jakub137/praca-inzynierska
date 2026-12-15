@@ -12,5 +12,12 @@ export default defineConfig({
     setupFiles: ["./vitest.setup.ts"],
     include: ["src/**/*.test.{ts,tsx}"],
     testTimeout: TEST_TIMEOUT_MS,
+    coverage: {
+      provider: "v8",
+      include: ["src/**/*.{ts,tsx}"],
+      exclude: ["src/**/*.test.{ts,tsx}", "src/test-utils/**", "src/**/*.d.ts"],
+      reporter: ["text-summary", "lcov", "html"],
+      reportsDirectory: "./coverage",
+    },
   },
 });

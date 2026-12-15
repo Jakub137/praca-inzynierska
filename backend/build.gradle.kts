@@ -3,6 +3,8 @@ plugins {
 	id("org.springframework.boot") version "4.1.2"
 	id("io.spring.dependency-management") version "1.1.7"
 	id("org.owasp.dependencycheck") version "13.1.0"
+	jacoco
+	id("org.sonarqube") version "7.6.0.18749"
 }
 
 group = "pl.saldo"
@@ -67,4 +69,25 @@ dependencyCheck {
 	nvd.apiKey = System.getenv("NVD_API_KEY")
 	// OSS Index needs a Sonatype Guide token; the NVD data is enough for this project.
 	analyzers.ossIndex.enabled = false
+}
+
+jacoco {
+	toolVersion = "0.8.16"
+}
+
+tasks.jacocoTestReport {
+	dependsOn(tasks.test)
+	reports {
+		xml.required = true
+		html.required = true
+	}
+}
+
+sonar {
+	properties {
+		property("sonar.projectKey", "saldo-backend")
+		property("sonar.projectName", "Saldo backend")
+		property("sonar.host.url", "http://localhost:9000")
+		property("sonar.coverage.jacoco.xmlReportPaths", "build/reports/jacoco/test/jacocoTestReport.xml")
+	}
 }
