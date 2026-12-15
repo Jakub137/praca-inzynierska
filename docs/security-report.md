@@ -59,7 +59,7 @@ Nie użyto `npm audit fix`: zmieniłby tylko narzędzia deweloperskie, a to wykr
 |---|---|---|---|
 | Lokalny stos produkcyjny po zmianach | http://localhost:8081 | skan pasywny | FAIL 0, WARN 7, PASS 61 |
 | Produkcja przed zmianami | https://saldo-app.pl | skan pasywny | FAIL 0, WARN 11, PASS 57 |
-| Produkcja po wdrożeniu zmian | https://saldo-app.pl | skan pasywny | <uzupełnić w kroku 22> |
+| Produkcja po wdrożeniu zmian | https://saldo-app.pl | skan pasywny | FAIL 0, WARN 8 |
 
 Produkcję skanowano wyłącznie pasywnie: bez ataków, bez logowania i bez zakładania kont. Środowisko testowe (T-106) jeszcze nie istnieje, a nagłówki i TLS z `nginx.https.conf` widać tylko po HTTPS. Skan stagingu zostanie dopisany przy T-106.
 
@@ -82,7 +82,7 @@ Opcja `-config spider.processform=false` nie wyłączyła przetwarzania formular
 | Content-Type Header Missing (10019) | Informational | oba | odpowiedzi 307 (`/`, `/robots.txt`, `/sitemap.xml`) bez treści | uzasadnione: przekierowanie bez treści nie potrzebuje `Content-Type` |
 | Re-examine Cache-control Directives (10015) | Informational | produkcja przed | `s-maxage=31536000` na `/forgot-password` i `/register` | uzasadnione: statyczne, publiczne strony bez danych użytkownika, wygenerowane przy budowaniu |
 | Non-Storable / Storable and Cacheable / Storable but Non-Cacheable Content (10049) | Informational | oba | nagłówki cache | uzasadnione: strony z danymi mają `no-store`, pliki `/_next/static` z hashem w nazwie mają `max-age=31536000` (zamierzone) |
-| <alerty ze skanu „po”> | | produkcja po | | <uzupełnić w kroku 22> |
+| — | — | produkcja po | po wdrożeniu zniknęły alerty 10038 (brak CSP), 10020 (brak `X-Frame-Options`), 10021 (brak `X-Content-Type-Options`) i 10037 (`X-Powered-By`); pojawił się 10055 (`'unsafe-inline'` w nowym CSP); pozostałe alerty jak przed zmianami | zgodne z oczekiwaniem; decyzje jak w wierszach wyżej |
 
 ## 4. Kontrola dostępu do zasobów (IDOR)
 
@@ -129,7 +129,7 @@ Wdrożenie CSP przebiegało w trzech krokach:
 
 Przejście wykonano w Google Chrome i wykazało 0 naruszeń przy pierwszym przejściu, więc dyrektywy zostały bez zmian. Firefox nie raportuje naruszeń polityki Report-Only bez `report-uri`, dlatego do tego przejścia użyto Chrome. Po włączeniu CSP aplikacja działała bez blokad w Chrome i w Firefoksie.
 
-Stan produkcji przed zmianami (`curl -sI https://saldo-app.pl/login`): był `strict-transport-security`, był `x-powered-by: Next.js`, a brakowało `content-security-policy`, `x-frame-options` i `x-content-type-options`. Stan po zmianach: <uzupełnić w kroku 22>.
+Stan produkcji przed zmianami (`curl -sI https://saldo-app.pl/login`): był `strict-transport-security`, był `x-powered-by: Next.js`, a brakowało `content-security-policy`, `x-frame-options` i `x-content-type-options`. Stan po wdrożeniu zmian (2026-12-15): `/login` ma po jednym `strict-transport-security: max-age=31536000`, `content-security-policy: default-src 'self'; …`, `x-content-type-options: nosniff` i `x-frame-options: DENY`, bez `x-powered-by`. `/api/v1/health` ma te same nagłówki bez CSP.
 
 Ograniczenie: `'unsafe-inline'` w `script-src` i `style-src` jest konieczne, bo Next.js wstawia skrypty i style inline. Usunięcie go wymaga nonce i `'strict-dynamic'` oraz dynamicznego renderowania wszystkich stron. To wyłącza statyczne generowanie i zwiększa koszt serwera, więc zostaje jako kierunek rozwoju.
 
@@ -148,6 +148,8 @@ Odpowiedź po przekroczeniu limitu ma:
 
 Frontend pokazuje ten komunikat pod formularzem logowania bez żadnych zmian w kodzie. Zwykłe użycie (kilka logowań, podpowiedzi AI przy wpisywaniu opisu) nie przekracza limitów.
 
+Na produkcji 13 błędnych logowań z jednego adresu dało 12 × 401 i 1 × 429. Jedno żądanie więcej przeszło, bo przez internet pętla trwa dłużej i licznik zdążył się odnowić o jedną próbę. Limit liczy się osobno dla adresu klienta, a nie dla adresu sieci Dockera.
+
 Ograniczenie: limit liczy się na adres IP, a nie na konto. Wiele kont za jednym adresem (np. sieć biura) dzieli jeden limit. Limit na adres e-mail w backendzie to kierunek rozwoju.
 
 ## 7. Ustalenia z innych zadań i wdrożenia
@@ -160,9 +162,9 @@ Ograniczenie: limit liczy się na adres IP, a nie na konto. Wiele kont za jednym
 | Dziennik błędów Nginx | `error_log` przy 502/504 zapisuje pełną linię żądania z `?token=` (token jednorazowy, ważny 30 minut) | ryzyko przyjęte |
 | Zgadywanie tokenu resetu | token ma 256 bitów; `POST /auth/password-reset/confirm` jest w `auth_zone` (10 prób/min na adres IP, serie do 10) | ryzyko pomijalne |
 | HSTS | bez `includeSubDomains` | świadomie; włączyć dopiero, gdy wszystkie subdomeny mają HTTPS |
-| SSH | <uzupełnić w kroku 22> | <uzupełnić w kroku 22> |
-| Zapora `ufw` i Docker | porty opublikowane przez Docker omijają `ufw`; <uzupełnić w kroku 22: opublikowane porty z `docker ps`> | <uzupełnić w kroku 22> |
-| IPv6 | domena nie ma rekordu AAAA (sprawdzone 2026-12-15); <uzupełnić w kroku 22: wynik `resolvectl`> | rekord AAAA dodać dopiero po włączeniu IPv6 w Dockerze (inaczej wszyscy klienci IPv6 dzielą jeden limit żądań) |
+| SSH | `sshd -T`: `passwordauthentication no`, `pubkeyauthentication yes`, `permitrootlogin no` | logowanie tylko kluczem, bez konta root (zgodne z T-093) |
+| Zapora `ufw` i Docker | porty opublikowane przez Docker omijają `ufw`; opublikowane są tylko porty Nginx (`0.0.0.0:80`, `[::]:80`, `0.0.0.0:443`, `[::]:443`), a baza (5432), backend (8080) i frontend (3000) są dostępne tylko w sieci Dockera; reguły `ufw`: aktywna, domyślnie `deny (incoming)`, `deny (routed)`, wpuszczane tylko 22/tcp, 80/tcp, 443/tcp (IPv4 i IPv6) | zgodne z założeniem; Docker publikuje tylko porty, które `ufw` i tak wpuszcza |
+| IPv6 | `saldo-app.pl` i `www.saldo-app.pl` nie mają rekordu AAAA (`resolvectl`, 2026-12-15) | rekord AAAA dodać dopiero po włączeniu IPv6 w Dockerze (inaczej wszyscy klienci IPv6 dzielą jeden limit żądań) |
 | Swagger | `/swagger-ui.html` i `/v3/api-docs` nie są dostępne przez Nginx (kierowane do frontendu) | zgodne z założeniem; podstawa akceptacji podatności DOMPurify (sekcja 2.1) |
 
 ## 8. Ograniczenia i kierunki rozwoju
