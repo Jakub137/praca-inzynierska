@@ -51,3 +51,7 @@ Baza nasłuchuje na `127.0.0.1:5432` (baza `saldo`, użytkownik `saldo`), a dane
 ## 4. Dostępność
 
 Raport z audytu zgodności z WCAG 2.1 AA: [docs/wcag-audit.md](docs/wcag-audit.md).
+
+## 5. Bezpieczeństwo
+
+Raport z testów bezpieczeństwa (skan zależności, ZAP, kontrola dostępu, nagłówki, limity żądań): [docs/security-report.md](docs/security-report.md).
