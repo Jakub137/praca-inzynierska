@@ -85,6 +85,8 @@ services:
     command: ["/bin/sh", "-c", "while :; do sleep 6h; nginx -s reload; done & exec nginx -g 'daemon off;'"]
     networks:
       - edge
+      # Reaches the staging containers (docker-compose.staging.yml), which are usually stopped.
+      - staging_edge
     healthcheck:
       test: ["CMD", "wget", "-q", "-T", "3", "-O", "/dev/null", "http://127.0.0.1/nginx-health"]
       interval: 10s
@@ -107,6 +109,10 @@ networks:
   edge:
   internal:
     internal: true
+  # Shared with docker-compose.staging.yml (declared there as external). Only this Nginx and the staging
+  # containers join it; it is created here so that production starts even when staging has never run.
+  staging_edge:
+    name: saldo-staging-edge
 
 volumes:
   postgres_data:

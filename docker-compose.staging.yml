@@ -1,0 +1,84 @@
+# Test (staging) stack of T-106: PostgreSQL, backend and frontend only. It has no Nginx and publishes no port:
+# the production Nginx (nginx/snippets/staging.conf) serves test.saldo-app.pl and reaches these containers
+# through the shared network below. Started by hand for tests and stopped afterwards:
+#   docker compose -f docker-compose.staging.yml up -d --wait
+#   docker compose -f docker-compose.staging.yml stop
+# Own project name, database volume, .env and secrets: nothing is shared with production except that network.
+name: saldo-staging
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: "no"
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:?Set POSTGRES_DB in .env}
+      POSTGRES_USER: ${POSTGRES_USER:?Set POSTGRES_USER in .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      # Same ICU collation as the development and production databases (ADR-006).
+      POSTGRES_INITDB_ARGS: "--locale-provider=icu --icu-locale=pl-PL"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - internal
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  # The service names differ from production (backend, frontend): the production Nginx is attached to both
+  # networks, and the same name on two networks would make Docker's DNS return containers of both stacks.
+  staging-backend:
+    build:
+      context: ./backend
+    restart: "no"
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env}
+      # Fixed here, not read from .env: staging never calls Gemini (category hints use keywords only)
+      # and never sends the weekly digest.
+      GEMINI_API_KEY: ""
+      DIGEST_ENABLED: "false"
+      FRONTEND_ORIGIN: ${FRONTEND_ORIGIN:?Set FRONTEND_ORIGIN in .env}
+      # Without a reachable SMTP server no e-mail leaves staging (the password reset request still answers 202).
+      MAIL_HOST: ${MAIL_HOST:-localhost}
+      MAIL_PORT: ${MAIL_PORT:-1025}
+      MAIL_USERNAME: ${MAIL_USERNAME:-}
+      MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+      MAIL_FROM: ${MAIL_FROM:-saldo@localhost}
+      MAIL_SMTP_AUTH: "true"
+      MAIL_SMTP_STARTTLS: "true"
+      SERVER_FORWARD_HEADERS_STRATEGY: native
+      # Same limit and percentage as production, so that measurements are comparable (T-105).
+      JAVA_TOOL_OPTIONS: -XX:MaxRAMPercentage=75.0
+    deploy:
+      resources:
+        limits:
+          memory: 768M
+    networks:
+      - staging_edge
+      - internal
+
+  staging-frontend:
+    build:
+      context: ./frontend
+    restart: "no"
+    networks:
+      - staging_edge
+
+networks:
+  # Created by docker-compose.prod.yml (the production Nginx joins it), so it exists while staging is stopped.
+  staging_edge:
+    name: saldo-staging-edge
+    external: true
+  internal:
+    internal: true
+
+volumes:
+  postgres_data:

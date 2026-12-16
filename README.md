@@ -67,3 +67,8 @@ docker run --rm -i --network host -v "$PWD/perf/k6":/scripts -e EMAIL=<e-mail> -
 ```
 
 Pokrycie testami: `./gradlew test jacocoTestReport` w `backend/` (raport w `build/reports/jacoco/test/html/index.html`) oraz `npm run coverage` w `frontend/`.
+
+## 7. Wdrożenie i środowisko testowe
+
+Procedura wdrażania na serwer VPS (najpierw środowisko testowe `https://test.saldo-app.pl`, potem produkcja), konfiguracja stagingu i cofanie zmian w Nginx: [docs/deployment.md](docs/deployment.md).
+
