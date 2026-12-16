@@ -6,9 +6,10 @@ Raport obejmuje aplikację Saldo:
 - import i eksport;
 - trafność modułu AI;
 - pokrycie testami (JaCoCo, Vitest);
-- analizę statyczną (SonarQube).
+- analizę statyczną (SonarQube);
+- krótki test na środowisku testowym (staging, sekcja 11).
 
-Wszystkie pomiary wykonano 2026-12-15.
+Pomiary z sekcji 1–10 wykonano 2026-12-15, a z sekcji 11 2026-12-16.
 
 ## 1. Zakres i narzędzia
 
@@ -210,7 +211,68 @@ Ograniczenia:
 - Jedno konto z równomiernie rozłożonymi danymi; brak testu wytrzymałościowego.
 - Endpointy AI nie były objęte testem obciążenia (limit `ai_zone` i koszt).
 - Kierunki rozwoju:
-  - osobny generator obciążenia i test na środowisku testowym (T-106);
+  - osobny generator obciążenia (k6 działał na laptopie, a staging dzieli serwer z produkcją);
   - skan SonarQube i pomiar pokrycia w CI;
   - weryfikacja sum kontrolnych zależności Gradle;
   - większy zestaw do pomiaru AI z etykietami nadanymi przez kilka osób.
+
+## 11. Środowisko testowe (staging, T-106)
+
+Powtórzenie krótkiego przebiegu k6 i pomiaru Lighthouse na `https://test.saldo-app.pl`: ten sam serwer VPS co produkcja, osobna baza i osobne sekrety (`docs/deployment.md`). Staging działa tylko w czasie testów.
+
+Różnice względem sekcji 3–4:
+- k6 działał na laptopie przez internet, więc wynik zawiera opóźnienie łącza;
+- serwer ma 2 vCore wspólne z produkcją;
+- konto testowe prawie bez danych (poza transakcjami dodanymi przez test), a w sekcjach 3–4 było ok. 23 000 transakcji; wynik nie jest wprost porównywalny;
+- jeden przebieg po teście dymnym; Gemini wyłączony (`/ai/*` poza testem).
+
+### 11.1 Test obciążenia REST (k6)
+
+Profil jak w sekcji 3. Wymaganie: p95 < 200 ms.
+
+| Endpoint | p50 | p95 | Maks. | Wymaganie p95 < 200 ms |
+|---|---|---|---|---|
+| `GET /dashboard/summary` | 57,1 ms | 84,9 ms | 130,8 ms | spełnione |
+| `GET /savings-goals` | 51,8 ms | 73,3 ms | 120,8 ms | spełnione |
+| `GET /transactions?page=0&size=5` (ostatnie) | 60,0 ms | 94,5 ms | 161,5 ms | spełnione |
+| `GET /budget-limits/usage` | 52,1 ms | 73,7 ms | 126,1 ms | spełnione |
+| `GET /transactions` (15 wierszy, filtr 90 dni) | 53,0 ms | 75,6 ms | 217,6 ms | spełnione |
+| `GET /analytics/monthly-balance` | 48,9 ms | 67,3 ms | 170,0 ms | spełnione |
+| `GET /analytics/category-distribution` | 49,9 ms | 68,2 ms | 173,1 ms | spełnione |
+| `POST /transactions` | 52,5 ms | 79,5 ms | 193,7 ms | spełnione |
+| `POST /auth/login` | 550,8 ms | 681,5 ms | 693,3 ms | nie (BCrypt, uzasadnienie w sekcji 3) |
+| **Wszystkie żądania** | 53,0 ms | 80,5 ms | 693,3 ms | spełnione |
+
+Podsumowanie: 5585 żądań w 3 min 54 s (23,8 żądania/s), błędy 0 z 5585 (0,00%). Pamięć backendu stagingu po teście: 438 MiB z 768 MiB (57%). Szczytowego zużycia procesora i pamięci w trakcie testu nie zapisano.
+
+Wnioski:
+- Mediany są wyższe niż w sekcji 3 (49–60 ms zamiast 5–47 ms), głównie przez opóźnienie łącza laptop–serwer. p95 endpointów danych (67–95 ms) mieści się w wymaganiu z ponad dwukrotnym zapasem także przez internet.
+- Logowanie jest wolniejsze niż lokalnie (p95 682 ms zamiast 223 ms), bo BCrypt działa na 2 vCore serwera wspólnych z produkcją.
+
+### 11.2 Widoki (Lighthouse, LCP)
+
+Mediana LCP z 3 przebiegów, tryb Desktop, wymaganie < 2 s.
+
+| Widok | LCP (mediana) | Wymaganie < 2 s |
+|---|---|---|
+| /dashboard | 0,3 s | spełnione |
+| /transactions | 0,3 s | spełnione |
+| /analytics | 0,3 s | spełnione |
+| /budgets | 0,3 s | spełnione |
+| /goals | 0,3 s | spełnione |
+| /recurring-payments | 0,3 s | spełnione |
+
+Wszystkie trzy przebiegi każdego widoku dały 0,3 s, a wynik Performance wyniósł 100/100 dla każdego widoku.
+
+### 11.3 Pamięć serwera przy dwóch działających zestawach
+
+| Wskaźnik | Wartość |
+|---|---|
+| Pamięć serwera | 3,7 GiB łącznie; po zatrzymaniu stagingu zajęte 1,1 GiB, dostępne 2,6 GiB, swap 241 MiB z 2 GiB |
+| Backend produkcji / limit | 283 MiB / 768 MiB (37%) |
+| Backend stagingu / limit | 438 MiB / 768 MiB (57%) |
+| Baza produkcji, baza stagingu, frontend stagingu | 44 MiB, 80 MiB, 61 MiB |
+| Wszystkie kontenery obu zestawów (8) | ok. 978 MiB, w tym staging ok. 580 MiB |
+| Restarty i zabicia z braku pamięci | 0 (`OOMKilled=false`, `restarts=0` dla ośmiu kontenerów) |
+
+Wniosek: oba zestawy razem zajmują poniżej 1 GiB z 3,7 GiB serwera, bez restartów i zabić z braku pamięci. Staging dodaje ok. 580 MiB, więc zostaje uruchamiany tylko na czas testów i wdrożeń.
