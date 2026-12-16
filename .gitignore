@@ -21,6 +21,9 @@ Thumbs.db
 *.key
 *.p12
 
+# Basic-auth password file of the staging host (created on the server, T-106).
+nginx/snippets/staging.htpasswd
+
 # ==============================================================================
 # BACKEND (JAVA 21 & SPRING BOOT / GRADLE / MAVEN)
 # ==============================================================================
