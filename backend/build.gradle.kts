@@ -1,6 +1,6 @@
 plugins {
 	java
-	id("org.springframework.boot") version "4.1.2"
+	id("org.springframework.boot") version "4.1.4"
 	id("io.spring.dependency-management") version "1.1.7"
 	id("org.owasp.dependencycheck") version "13.1.0"
 	jacoco
@@ -32,7 +32,7 @@ dependencies {
 	implementation("org.apache.commons:commons-csv:1.14.1")
 	implementation("com.github.librepdf:openpdf:3.0.7")
 	implementation("com.github.librepdf:openpdf-fonts-extra:3.0.7")
-	implementation("org.springdoc:springdoc-openapi-starter-webmvc-ui:3.2.0")
+	implementation("org.springdoc:springdoc-openapi-starter-webmvc-ui:3.2.1")
 	implementation("org.springframework.boot:spring-boot-starter-security")
 	implementation("org.flywaydb:flyway-database-postgresql")
 	implementation("io.jsonwebtoken:jjwt-api:0.13.0")

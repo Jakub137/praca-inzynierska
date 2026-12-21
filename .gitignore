@@ -28,6 +28,7 @@ nginx/snippets/staging.htpasswd
 # BACKEND (JAVA 21 & SPRING BOOT / GRADLE / MAVEN)
 # ==============================================================================
 backend/.gradle/
+backend/.sonar/
 backend/build/
 backend/out/
 backend/target/

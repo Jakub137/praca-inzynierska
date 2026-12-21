@@ -46,7 +46,7 @@ export function ForgotPasswordForm() {
         Podaj adres e-mail powiązany z kontem. Wyślemy Ci link do ustawienia
         nowego hasła.
       </p>
-      <form onSubmit={handleSubmit} noValidate className="mt-6">
+      <form onSubmit={handleSubmit} method="post" noValidate className="mt-6">
         <FormInput
           label="Adres e-mail"
           type="email"

@@ -64,7 +64,7 @@ export function ResetPasswordForm({ token }: ResetPasswordFormProps) {
     <>
       <h1 className="mt-8 text-3xl font-semibold text-ink">Ustaw nowe hasło</h1>
       <p className="mt-2 text-muted">Wpisz nowe hasło do swojego konta.</p>
-      <form onSubmit={handleSubmit} noValidate className="mt-6">
+      <form onSubmit={handleSubmit} method="post" noValidate className="mt-6">
         <div className="space-y-2">
           <FormInput
             label="Nowe hasło"

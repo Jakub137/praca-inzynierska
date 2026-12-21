@@ -29,7 +29,7 @@ export function LoginForm({ registered }: LoginFormProps) {
   } = useLoginForm();
 
   return (
-    <form onSubmit={handleSubmit} noValidate className="mt-6">
+    <form onSubmit={handleSubmit} method="post" noValidate className="mt-6">
       {registered && (
         <div className="mb-4">
           <Alert variant="success">{REGISTERED_MESSAGE}</Alert>

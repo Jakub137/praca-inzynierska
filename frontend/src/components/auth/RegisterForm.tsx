@@ -28,7 +28,7 @@ export function RegisterForm() {
   } = useRegisterForm();
 
   return (
-    <form onSubmit={handleSubmit} noValidate className="mt-6">
+    <form onSubmit={handleSubmit} method="post" noValidate className="mt-6">
       <div className="space-y-2">
         <div className="grid grid-cols-1 gap-x-4 gap-y-2 sm:grid-cols-2">
           <FormInput
