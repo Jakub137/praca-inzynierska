@@ -70,6 +70,12 @@ describe("RegisterForm", () => {
     expect(document.activeElement).toBe(firstName);
   });
 
+  it("posts the form natively, so an early submit keeps the fields out of the URL", () => {
+    const form = document.querySelector("form") as HTMLFormElement;
+    expect(form.getAttribute("method")).toBe("post");
+    expect(fireEvent.submit(form)).toBe(false);
+  });
+
   it("shows our message instead of the native e-mail bubble", () => {
     fillValidForm();
     fillField("Adres e-mail", "jan");

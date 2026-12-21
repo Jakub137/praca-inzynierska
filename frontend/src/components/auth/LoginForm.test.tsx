@@ -95,6 +95,14 @@ describe("LoginForm", () => {
     ).toBe(false);
   });
 
+  it("posts the form natively, so an early submit keeps the fields out of the URL", () => {
+    renderForm();
+
+    const form = document.querySelector("form") as HTMLFormElement;
+    expect(form.getAttribute("method")).toBe("post");
+    expect(fireEvent.submit(form)).toBe(false);
+  });
+
   it("links to registration and to the password reset", () => {
     renderForm();
 

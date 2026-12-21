@@ -28,15 +28,14 @@ Poza zakresem:
 
 ### 2.1 Backend (OWASP Dependency-Check)
 
-Skan wykonano 2026-12-15 na 182 zależnościach. Baza NVD była aktualna na dzień skanu: ostatnia zmiana danych NVD 2026-12-15 10:20 UTC, ostatnie sprawdzenie 2026-12-15 11:22 (pobrana z kluczem API). Podatne są 2 pliki JS w `swagger-ui-5.34.0.jar`, dołączonym przez `springdoc-openapi-starter-webmvc-ui:3.2.0`. Każdy z nich ma te same 5 CVE biblioteki DOMPurify 3.4.16. Oceny pochodzą z RetireJS, bo NVD nie podaje dla nich wyniku CVSS.
+Pierwszy skan (2026-12-15, 182 zależności, Spring Boot 4.1.2, springdoc 3.2.0) znalazł w `swagger-ui-5.34.0.jar` 5 CVE biblioteki DOMPurify 3.4.16 (CVE-2026-116804, CVE-2026-116803, CVE-2026-144292, CVE-2026-140391, CVE-2026-116802). W poprawce P-002 zaktualizowano Spring Boot do 4.1.4 i springdoc do 3.2.1 (swagger-ui 5.35.1, DOMPurify 3.4.17). Pełne przejście na Spring Boot 4.2 odrzucono tuż przed zamrożeniem kodu: zmienia wersje Spring Security i Spring Data oraz wycofuje właściwość `server.forward-headers-strategy` używaną w Compose, a nie usuwa podatności w kodzie produkcyjnym.
+
+Skan powtórzono 2026-12-21 (19:24) na 193 zależnościach, z bazą NVD pobraną z kluczem API. Trzy CVE zniknęły (CVE-2026-116804, CVE-2026-116803, CVE-2026-116802). Zostały 2 CVE w tych samych 2 plikach JS `swagger-ui-5.35.1.jar` (`swagger-ui-bundle.js` i `swagger-ui-es-bundle.js`), razem 4 wpisy w raporcie. Oceny pochodzą z RetireJS, bo NVD nie podaje dla nich wyniku CVSS.
 
 | Biblioteka | CVE | CVSS | Dotyczy nas? | Decyzja |
 |---|---|---|---|---|
-| DOMPurify 3.4.16 (swagger-ui 5.34.0) | CVE-2026-116804 | brak (RetireJS: critical) | nie w produkcji: XSS tylko na stronie Swagger UI, która nie jest dostępna przez Nginx (do backendu idzie tylko `/api/`, port 8080 nieopublikowany) | akceptacja; poprawka w springdoc 3.2.1 (swagger-ui 5.35.1, DOMPurify 3.4.17) wymaga Spring Boot 4.2, osobna poprawka |
-| DOMPurify 3.4.16 (swagger-ui 5.34.0) | CVE-2026-116803 | brak (RetireJS: high) | jak wyżej | jak wyżej |
-| DOMPurify 3.4.16 (swagger-ui 5.34.0) | CVE-2026-144292 | brak (RetireJS: high) | jak wyżej | jak wyżej |
-| DOMPurify 3.4.16 (swagger-ui 5.34.0) | CVE-2026-140391 | brak (RetireJS: medium) | jak wyżej | jak wyżej |
-| DOMPurify 3.4.16 (swagger-ui 5.34.0) | CVE-2026-116802 | brak (RetireJS: low) | jak wyżej | jak wyżej |
+| DOMPurify 3.4.17 (swagger-ui 5.35.1) | CVE-2026-144292 | brak (RetireJS: high) | nie w produkcji: XSS tylko na stronie Swagger UI, która nie jest dostępna przez Nginx (do backendu idzie tylko `/api/`, port 8080 nieopublikowany) | akceptacja; usunięcie wymaga nowszego swagger-ui (kierunek rozwoju, sekcja 8) |
+| DOMPurify 3.4.17 (swagger-ui 5.35.1) | CVE-2026-140391 | brak (RetireJS: medium) | jak wyżej | jak wyżej |
 
 W bibliotekach Javy backendu nie znaleziono znanych podatności.
 
@@ -61,7 +60,7 @@ Nie użyto `npm audit fix`: zmieniłby tylko narzędzia deweloperskie, a to wykr
 | Produkcja przed zmianami | https://saldo-app.pl | skan pasywny | FAIL 0, WARN 11, PASS 57 |
 | Produkcja po wdrożeniu zmian | https://saldo-app.pl | skan pasywny | FAIL 0, WARN 8 |
 
-Produkcję skanowano wyłącznie pasywnie: bez ataków, bez logowania i bez zakładania kont. Środowisko testowe (T-106) jeszcze nie istnieje, a nagłówki i TLS z `nginx.https.conf` widać tylko po HTTPS. Skan stagingu zostanie dopisany przy T-106.
+Produkcję skanowano wyłącznie pasywnie: bez ataków, bez logowania i bez zakładania kont. Skan ZAP na stagingu (`test.saldo-app.pl`) nie był wykonywany: strony stagingu są pod hasłem Basic, a produkcja ma skan z T-104 (te same obrazy i konfiguracja Nginx); skan stagingu jest kierunkiem rozwoju.
 
 Opcja `-config spider.processform=false` nie wyłączyła przetwarzania formularzy. Pająk wysłał formularze metodą GET do stron frontendu (np. `/register?email=zaproxy%40example.com&…`). Formularze bez JavaScriptu nie wywołują jednak API, więc skan pozostał bezpieczny. Potwierdzają to dzienniki Nginx: lokalnie 0 żądań POST w czasie skanu, a na serwerze 0 żądań `POST /api/v1/auth/register`.
 
@@ -77,7 +76,7 @@ Opcja `-config spider.processform=false` nie wyłączyła przetwarzania formular
 | CSP: style-src unsafe-inline (10055) | Medium | lokalnie po zmianach | `'unsafe-inline'` w `style-src` | uzasadnione: style inline Next.js i atrybuty `style` wykresów; jak wyżej |
 | Cross-Origin-Embedder/Opener/Resource-Policy Header Missing (90004) | Low | oba | brak nagłówków izolacji między źródłami | uzasadnione: poza zakresem zadania; aplikacja nie osadza cudzych zasobów i nie jest osadzana (`frame-ancestors 'none'`); kierunek rozwoju |
 | Permissions Policy Header Not Set (10063) | Low | oba | brak `Permissions-Policy` | uzasadnione: aplikacja nie używa kamery, mikrofonu ani lokalizacji; kierunek rozwoju |
-| Information Disclosure - Sensitive Information in URL (10024) | Informational | oba | formularze logowania, rejestracji i „nie pamiętam hasła” nie mają `method="post"`; bez JavaScriptu (pająk, strona przed hydratacją) przeglądarka wysyła pola w adresie, np. `/login?email=…&password=…` | znalezisko o niskim ryzyku: Nginx zapisuje tylko ścieżkę bez zapytania (sekcja 7), ale adres trafia do historii przeglądarki; osobna poprawka: `method="post"` w formularzach uwierzytelniania |
+| Information Disclosure - Sensitive Information in URL (10024) | Informational | oba | formularze logowania, rejestracji i „nie pamiętam hasła” nie mają `method="post"`; bez JavaScriptu (pająk, strona przed hydratacją) przeglądarka wysyła pola w adresie, np. `/login?email=…&password=…` | znalezisko o niskim ryzyku: Nginx zapisuje tylko ścieżkę bez zapytania (sekcja 7), ale adres trafia do historii przeglądarki; naprawione w P-002: `method="post"` w formularzach logowania, rejestracji, „nie pamiętam hasła” i resetu hasła (po ponownym skanie alert powinien zniknąć) |
 | Authentication Request Identified (10111) | Informational | oba | ZAP rozpoznał formularz logowania | informacja |
 | Content-Type Header Missing (10019) | Informational | oba | odpowiedzi 307 (`/`, `/robots.txt`, `/sitemap.xml`) bez treści | uzasadnione: przekierowanie bez treści nie potrzebuje `Content-Type` |
 | Re-examine Cache-control Directives (10015) | Informational | produkcja przed | `s-maxage=31536000` na `/forgot-password` i `/register` | uzasadnione: statyczne, publiczne strony bez danych użytkownika, wygenerowane przy budowaniu |
@@ -164,7 +163,7 @@ Ograniczenie: limit liczy się na adres IP, a nie na konto. Wiele kont za jednym
 | HSTS | bez `includeSubDomains` | świadomie; włączyć dopiero, gdy wszystkie subdomeny mają HTTPS |
 | SSH | `sshd -T`: `passwordauthentication no`, `pubkeyauthentication yes`, `permitrootlogin no` | logowanie tylko kluczem, bez konta root (zgodne z T-093) |
 | Zapora `ufw` i Docker | porty opublikowane przez Docker omijają `ufw`; opublikowane są tylko porty Nginx (`0.0.0.0:80`, `[::]:80`, `0.0.0.0:443`, `[::]:443`), a baza (5432), backend (8080) i frontend (3000) są dostępne tylko w sieci Dockera; reguły `ufw`: aktywna, domyślnie `deny (incoming)`, `deny (routed)`, wpuszczane tylko 22/tcp, 80/tcp, 443/tcp (IPv4 i IPv6) | zgodne z założeniem; Docker publikuje tylko porty, które `ufw` i tak wpuszcza |
-| IPv6 | `saldo-app.pl` i `www.saldo-app.pl` nie mają rekordu AAAA (`resolvectl`, 2026-12-15) | rekord AAAA dodać dopiero po włączeniu IPv6 w Dockerze (inaczej wszyscy klienci IPv6 dzielą jeden limit żądań) |
+| IPv6 | `saldo-app.pl` i `www.saldo-app.pl` nie mają rekordu AAAA (`resolvectl`, 2026-12-15); `test.saldo-app.pl` też go nie ma (`resolvectl`, 2026-12-21) | rekord AAAA dodać dopiero po włączeniu IPv6 w Dockerze (inaczej wszyscy klienci IPv6 dzielą jeden limit żądań) |
 | Swagger | `/swagger-ui.html` i `/v3/api-docs` nie są dostępne przez Nginx (kierowane do frontendu) | zgodne z założeniem; podstawa akceptacji podatności DOMPurify (sekcja 2.1) |
 
 ## 8. Ograniczenia i kierunki rozwoju
@@ -173,7 +172,6 @@ Ograniczenie: limit liczy się na adres IP, a nie na konto. Wiele kont za jednym
 - **Brakujące nagłówki:** `Permissions-Policy` i nagłówki `Cross-Origin-*`.
 - **Limit żądań na adres IP:** docelowo także na adres e-mail (backend).
 - **Tokeny JWT:** reset hasła i zmiana hasła nie unieważniają wydanych tokenów (ważnych do 24 h). Docelowo para access i refresh token albo unieważnianie znacznikiem czasu.
-- **Formularze uwierzytelniania:** dodać `method="post"`, żeby pola nie trafiały do adresu URL przed hydratacją (ZAP 10024).
-- **Spring Boot 4.2 i springdoc ≥ 3.2.1:** usuwa DOMPurify 3.4.16 ze Swagger UI (sekcja 2.1).
-- **Skan aktywny i testy z logowaniem:** ZAP full scan na środowisku staging po T-106.
+- **Spring Boot 4.2 i springdoc 3.3.x (swagger-ui ≥ 5.36):** usunąć 2 pozostałe CVE DOMPurify 3.4.17 ze Swagger UI (sekcja 2.1); wcześniej zamienić w Compose `SERVER_FORWARD_HEADERS_STRATEGY` na `server.request.header.forwarded.strategy`.
+- **Skan aktywny i testy z logowaniem:** ZAP full scan oraz skan baseline stagingu (strony pod hasłem Basic: skan z nagłówkiem `Authorization`).
 - **Skan zależności w CI:** cykliczny, z kluczem NVD w sekretach GitHub.

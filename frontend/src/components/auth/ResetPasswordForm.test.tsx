@@ -79,6 +79,14 @@ describe("ResetPasswordForm", () => {
     ).toBeDefined();
   });
 
+  it("posts the form natively, so an early submit keeps the password out of the URL", () => {
+    render(<ResetPasswordForm token={TOKEN} />);
+
+    const form = document.querySelector("form") as HTMLFormElement;
+    expect(form.getAttribute("method")).toBe("post");
+    expect(fireEvent.submit(form)).toBe(false);
+  });
+
   it("blocks the request and focuses the confirmation when the passwords differ", async () => {
     render(<ResetPasswordForm token={TOKEN} />);
     fillField(NEW_LABEL, PASSWORD);

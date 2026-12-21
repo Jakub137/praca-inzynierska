@@ -59,6 +59,14 @@ describe("ForgotPasswordForm", () => {
     ).toBe("/login");
   });
 
+  it("posts the form natively, so an early submit keeps the e-mail out of the URL", () => {
+    render(<ForgotPasswordForm />);
+
+    const form = document.querySelector("form") as HTMLFormElement;
+    expect(form.getAttribute("method")).toBe("post");
+    expect(fireEvent.submit(form)).toBe(false);
+  });
+
   it("asks for the e-mail, focuses the field and does not call the API", async () => {
     render(<ForgotPasswordForm />);
 
